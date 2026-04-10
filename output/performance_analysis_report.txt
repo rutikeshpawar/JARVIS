@@ -1,0 +1,42 @@
+================================================================================
+JARVIS OMEGA V2 - PERFORMANCE ANALYSIS REPORT
+================================================================================
+
+OVERALL PERFORMANCE
+----------------------------------------
+Total Trades:        3
+Win Rate:           66.7%
+Net P&L:            Rs2,500
+Return on Capital:    5.0%
+Profit Factor:        3.50
+Expectancy per Trade: Rs833
+Max Drawdown:        Rs-1,000
+Sharpe Ratio:        8.23
+Sortino Ratio:       0.00
+Calmar Ratio:        0.01
+Average Win:         Rs1,750
+Average Loss:        Rs-1,000
+Largest Win:         Rs2,000
+Largest Loss:        Rs-1,000
+
+PERFORMANCE BY STRATEGY
+----------------------------------------
+DEFAULT             :   3 trades, WR=67%, P&L=Rs2,500, PF=3.50
+
+PERFORMANCE BY MONTH
+----------------------------------------
+2024-01:  1 trades, WR=100%, P&L=Rs+1,500
+2024-02:  1 trades, WR=0%, P&L=Rs-1,000
+2024-03:  1 trades, WR=100%, P&L=Rs+2,000
+
+PERFORMANCE BY EXIT REASON
+----------------------------------------
+SL                       :   1 trades, P&L=Rs-1,000
+TARGET                   :   2 trades, P&L=Rs3,500
+
+RISK ASSESSMENT
+----------------------------------------
+⚠️  HIGH RISK: Max drawdown exceeds Rs10,000
+❌ POOR: Low or negative returns
+
+================================================================================

@@ -1,0 +1,337 @@
+========================================================================
+ JARVIS — REAL BACKTEST: ALL MONTHS × ALL STRATEGIES (DAY SETUPS)
+========================================================================
+
+Data: trades from 1m backtest CSVs (spot = ^NSEI-style; prem = simulated).
+Strategies = weekday playbooks: gap_fill Mon, range_break Tue, reversal Wed,
+momentum Thu, final_hour Fri (DAY_TIME_STRATEGIES).
+
+
+########################################################################
+ MODE: BASELINE  |  file: output\real_backtest_baseline.csv
+########################################################################
+  Total trades: 386  |  Win rate: 44.6%  |  Net P&L: ₹-132,271
+  Date span: 2024-03-27 → 2026-02-27
+
+  --- EVERY MONTH (all strategies combined) ---
+  Month        Tr    W    WR%        PnL ₹
+  --------------------------------------------
+  2024-03       1    1  100.0          928
+  2024-04      18    7   38.9      -12,998
+  2024-05       5    1   20.0       -2,412
+  2024-06      13    6   46.2      -10,180
+  2024-07      24   10   41.7      -13,185
+  2024-08      13    5   38.5      -10,218
+  2024-09      17   10   58.8       -4,775
+  2024-10      26   12   46.2       -5,000
+  2024-11      10    4   40.0       -9,636
+  2024-12      16   10   62.5        4,985
+  2025-01      11    5   45.5       -3,672
+  2025-02      19   11   57.9       -2,305
+  2025-03      15    9   60.0       11,141
+  2025-04       7    4   57.1        5,686
+  2025-06      21    8   38.1      -22,552
+  2025-07      27   10   37.0       -8,002
+  2025-08      12    6   50.0       -1,065
+  2025-09      25   10   40.0      -18,010
+  2025-10      17    8   47.1          310
+  2025-11      16    9   56.2        6,395
+  2025-12      25    7   28.0       -6,655
+  2026-01      28   10   35.7      -23,942
+  2026-02      20    9   45.0       -7,108
+
+  --- EVERY STRATEGY (all months, by setup name) ---
+  Setup            Tr    W    WR%        PnL ₹  Verdict
+  ----------------------------------------------------------
+  gap_fill         68   34   50.0        3,168  WEAK
+  range_break      82   33   40.2      -22,101  NOT_WORKING
+  momentum         89   38   42.7      -31,505  NOT_WORKING
+  final_hour       55   27   49.1      -31,630  NOT_WORKING
+  reversal         92   40   43.5      -50,202  NOT_WORKING
+
+  --- MONTH × STRATEGY (cells with 0 trades omitted) ---
+  2024-03:
+    reversal        n=  1  WR= 100%  P&L ₹      928
+  2024-04:
+    final_hour      n=  4  WR=  50%  P&L ₹   -3,415
+    gap_fill        n=  4  WR=  25%  P&L ₹   -6,505
+    momentum        n=  4  WR=  50%  P&L ₹    5,352
+    range_break     n=  4  WR=  25%  P&L ₹   -6,070
+    reversal        n=  2  WR=  50%  P&L ₹   -2,360
+  2024-05:
+    final_hour      n=  1  WR=   0%  P&L ₹   -2,852
+    gap_fill        n=  1  WR=   0%  P&L ₹     -782
+    momentum        n=  1  WR=   0%  P&L ₹     -662
+    range_break     n=  2  WR=  50%  P&L ₹    1,885
+  2024-06:
+    final_hour      n=  3  WR=   0%  P&L ₹  -10,822
+    momentum        n=  5  WR=  60%  P&L ₹     -200
+    range_break     n=  2  WR= 100%  P&L ₹    5,264
+    reversal        n=  3  WR=  33%  P&L ₹   -4,421
+  2024-07:
+    final_hour      n=  2  WR= 100%  P&L ₹    2,230
+    gap_fill        n=  8  WR=  25%  P&L ₹  -10,828
+    momentum        n=  4  WR=  25%  P&L ₹   -4,120
+    range_break     n=  6  WR=  50%  P&L ₹      375
+    reversal        n=  4  WR=  50%  P&L ₹     -842
+  2024-08:
+    final_hour      n=  2  WR=   0%  P&L ₹     -905
+    gap_fill        n=  2  WR=  50%  P&L ₹   -1,100
+    momentum        n=  3  WR=  33%  P&L ₹   -4,665
+    range_break     n=  2  WR=  50%  P&L ₹   -3,650
+    reversal        n=  4  WR=  50%  P&L ₹      102
+  2024-09:
+    final_hour      n=  2  WR= 100%  P&L ₹    3,408
+    gap_fill        n=  3  WR=  67%  P&L ₹   -3,158
+    momentum        n=  4  WR=  50%  P&L ₹   -1,742
+    range_break     n=  5  WR=  40%  P&L ₹   -3,140
+    reversal        n=  3  WR=  67%  P&L ₹     -142
+  2024-10:
+    final_hour      n=  3  WR=  67%  P&L ₹      855
+    gap_fill        n=  6  WR=  67%  P&L ₹    7,342
+    momentum        n=  5  WR=  40%  P&L ₹     -312
+    range_break     n=  7  WR=  29%  P&L ₹   -6,235
+    reversal        n=  5  WR=  40%  P&L ₹   -6,650
+  2024-11:
+    final_hour      n=  1  WR= 100%  P&L ₹    1,332
+    gap_fill        n=  3  WR=  33%  P&L ₹   -4,511
+    momentum        n=  2  WR=  50%  P&L ₹     -515
+    range_break     n=  4  WR=  25%  P&L ₹   -5,942
+  2024-12:
+    final_hour      n=  2  WR=  50%  P&L ₹     -988
+    gap_fill        n=  4  WR=  50%  P&L ₹    3,410
+    momentum        n=  3  WR=  67%  P&L ₹     -982
+    range_break     n=  3  WR=  67%  P&L ₹    3,165
+    reversal        n=  4  WR=  75%  P&L ₹      380
+  2025-01:
+    final_hour      n=  1  WR=   0%  P&L ₹     -122
+    gap_fill        n=  1  WR= 100%  P&L ₹    4,048
+    momentum        n=  3  WR= 100%  P&L ₹    1,605
+    range_break     n=  3  WR=  33%  P&L ₹     -758
+    reversal        n=  3  WR=   0%  P&L ₹   -8,445
+  2025-02:
+    final_hour      n=  3  WR=  67%  P&L ₹   -1,298
+    gap_fill        n=  2  WR=  50%  P&L ₹     -208
+    momentum        n=  5  WR=  60%  P&L ₹   -1,438
+    range_break     n=  4  WR=  75%  P&L ₹    8,525
+    reversal        n=  5  WR=  40%  P&L ₹   -7,888
+  2025-03:
+    final_hour      n=  3  WR= 100%  P&L ₹    3,555
+    momentum        n=  6  WR=  50%  P&L ₹    6,938
+    range_break     n=  2  WR=   0%  P&L ₹   -2,120
+    reversal        n=  4  WR=  75%  P&L ₹    2,769
+  2025-04:
+    final_hour      n=  1  WR= 100%  P&L ₹    1,332
+    gap_fill        n=  1  WR= 100%  P&L ₹    5,934
+    momentum        n=  3  WR=  33%  P&L ₹   -1,845
+    range_break     n=  2  WR=  50%  P&L ₹      265
+  2025-06:
+    final_hour      n=  2  WR=  50%  P&L ₹      805
+    gap_fill        n=  4  WR=  75%  P&L ₹   -2,410
+    momentum        n=  5  WR=  20%  P&L ₹  -13,228
+    range_break     n=  5  WR=  20%  P&L ₹   -8,390
+    reversal        n=  5  WR=  40%  P&L ₹      670
+  2025-07:
+    final_hour      n=  3  WR=  67%  P&L ₹   -1,230
+    gap_fill        n=  4  WR=  50%  P&L ₹   -1,705
+    momentum        n=  4  WR=   0%  P&L ₹   -7,502
+    range_break     n=  9  WR=  22%  P&L ₹   -1,838
+    reversal        n=  7  WR=  57%  P&L ₹    4,272
+  2025-08:
+    gap_fill        n=  2  WR= 100%  P&L ₹    1,450
+    momentum        n=  5  WR=  60%  P&L ₹    4,135
+    range_break     n=  4  WR=   0%  P&L ₹   -7,982
+    reversal        n=  1  WR= 100%  P&L ₹    1,332
+  2025-09:
+    final_hour      n=  3  WR=  67%  P&L ₹      990
+    gap_fill        n=  4  WR=  75%  P&L ₹    3,005
+    momentum        n=  6  WR=  17%  P&L ₹   -9,870
+    range_break     n=  6  WR=  33%  P&L ₹   -5,092
+    reversal        n=  6  WR=  33%  P&L ₹   -7,042
+  2025-10:
+    final_hour      n=  5  WR=   0%  P&L ₹  -12,650
+    gap_fill        n=  2  WR=  50%  P&L ₹    4,300
+    momentum        n=  1  WR= 100%  P&L ₹    4,918
+    range_break     n=  3  WR=  67%  P&L ₹   -2,295
+    reversal        n=  6  WR=  67%  P&L ₹    6,038
+  2025-11:
+    final_hour      n=  4  WR=  50%  P&L ₹   -3,010
+    gap_fill        n=  1  WR=   0%  P&L ₹   -3,632
+    momentum        n=  4  WR=  50%  P&L ₹    2,075
+    range_break     n=  2  WR= 100%  P&L ₹    5,200
+    reversal        n=  5  WR=  60%  P&L ₹    5,762
+  2025-12:
+    final_hour      n=  4  WR=  50%  P&L ₹    1,535
+    gap_fill        n=  6  WR=   0%  P&L ₹   -4,485
+    momentum        n=  4  WR=  75%  P&L ₹   10,850
+    range_break     n=  3  WR=  33%  P&L ₹   -3,412
+    reversal        n=  8  WR=  12%  P&L ₹  -11,142
+  2026-01:
+    final_hour      n=  4  WR=  25%  P&L ₹   -5,020
+    gap_fill        n=  5  WR=  60%  P&L ₹    7,652
+    momentum        n=  9  WR=  33%  P&L ₹  -16,335
+    range_break     n=  3  WR=  67%  P&L ₹    6,195
+    reversal        n=  7  WR=  14%  P&L ₹  -16,435
+  2026-02:
+    final_hour      n=  2  WR=  50%  P&L ₹   -5,360
+    gap_fill        n=  5  WR=  80%  P&L ₹    5,350
+    momentum        n=  3  WR=   0%  P&L ₹   -3,960
+    range_break     n=  1  WR= 100%  P&L ₹    3,950
+    reversal        n=  9  WR=  33%  P&L ₹   -7,088
+
+  --- EXIT REASONS (all trades) ---
+    TRAIL          93
+    TIME_10PCT     86
+    TIME_2PM       70
+    SL20           60
+    EOD            47
+    TARGET         30
+
+  --- WHAT IS WORKING vs NOT (setup-level, this run) ---
+    Stronger edge (heuristic): —
+    Weak / losing (heuristic): gap_fill, range_break, momentum, final_hour, reversal
+    Low sample size:           —
+
+########################################################################
+ MODE: HYBRID  |  file: output\real_backtest_hybrid.csv
+########################################################################
+  Total trades: 107  |  Win rate: 49.5%  |  Net P&L: ₹85,079
+  Date span: 2024-04-01 → 2026-02-26
+
+  --- EVERY MONTH (all strategies combined) ---
+  Month        Tr    W    WR%        PnL ₹
+  --------------------------------------------
+  2024-04       8    4   50.0        5,192
+  2024-05       1    1  100.0       16,625
+  2024-06       6    3   50.0       -9,622
+  2024-07       6    3   50.0        4,118
+  2024-08       7    4   57.1       20,488
+  2024-09       5    2   40.0        6,715
+  2024-10       6    3   50.0        2,085
+  2024-11       1    0    0.0      -14,245
+  2024-12       3    2   66.7       12,255
+  2025-01       1    0    0.0       -4,015
+  2025-02       5    3   60.0       -2,345
+  2025-03       3    1   33.3       10,470
+  2025-04       1    0    0.0       -3,738
+  2025-06       4    3   75.0       18,702
+  2025-07       6    3   50.0       18,765
+  2025-08       4    1   25.0       -5,395
+  2025-09       9    4   44.4       10,252
+  2025-10       3    2   66.7        7,508
+  2025-11       5    4   80.0       28,814
+  2025-12       7    4   57.1       -4,862
+  2026-01       6    4   66.7       18,075
+  2026-02      10    2   20.0      -50,762
+
+  --- EVERY STRATEGY (all months, by setup name) ---
+  Setup            Tr    W    WR%        PnL ₹  Verdict
+  ----------------------------------------------------------
+  final_hour       20   16   80.0       46,300  WORKING
+  reversal         37   18   48.6       41,049  MIXED_OK
+  range_break      13    5   38.5       17,022  WEAK
+  momentum         10    3   30.0       -8,042  NOT_WORKING
+  gap_fill         27   11   40.7      -11,250  NOT_WORKING
+
+  --- MONTH × STRATEGY (cells with 0 trades omitted) ---
+  2024-04:
+    final_hour      n=  2  WR= 100%  P&L ₹    8,635
+    gap_fill        n=  2  WR=  50%  P&L ₹     -868
+    momentum        n=  1  WR=   0%  P&L ₹   -5,088
+    range_break     n=  2  WR=   0%  P&L ₹   -5,780
+    reversal        n=  1  WR= 100%  P&L ₹    8,292
+  2024-05:
+    gap_fill        n=  1  WR= 100%  P&L ₹   16,625
+  2024-06:
+    final_hour      n=  3  WR=  67%  P&L ₹   -4,635
+    momentum        n=  1  WR=   0%  P&L ₹   -7,712
+    reversal        n=  2  WR=  50%  P&L ₹    2,725
+  2024-07:
+    final_hour      n=  1  WR=   0%  P&L ₹  -12,475
+    gap_fill        n=  2  WR= 100%  P&L ₹   17,425
+    range_break     n=  1  WR=   0%  P&L ₹   -3,738
+    reversal        n=  2  WR=  50%  P&L ₹    2,905
+  2024-08:
+    final_hour      n=  1  WR= 100%  P&L ₹    2,300
+    gap_fill        n=  1  WR= 100%  P&L ₹    7,010
+    reversal        n=  5  WR=  40%  P&L ₹   11,178
+  2024-09:
+    final_hour      n=  1  WR= 100%  P&L ₹    1,460
+    range_break     n=  1  WR=   0%  P&L ₹   -3,085
+    reversal        n=  3  WR=  33%  P&L ₹    8,340
+  2024-10:
+    final_hour      n=  2  WR= 100%  P&L ₹   14,942
+    range_break     n=  3  WR=  33%  P&L ₹   -7,815
+    reversal        n=  1  WR=   0%  P&L ₹   -5,042
+  2024-11:
+    gap_fill        n=  1  WR=   0%  P&L ₹  -14,245
+  2024-12:
+    gap_fill        n=  1  WR= 100%  P&L ₹    9,155
+    range_break     n=  1  WR= 100%  P&L ₹    6,042
+    reversal        n=  1  WR=   0%  P&L ₹   -2,942
+  2025-01:
+    momentum        n=  1  WR=   0%  P&L ₹   -4,015
+  2025-02:
+    final_hour      n=  1  WR= 100%  P&L ₹    6,238
+    gap_fill        n=  1  WR=   0%  P&L ₹   -7,390
+    reversal        n=  3  WR=  67%  P&L ₹   -1,192
+  2025-03:
+    momentum        n=  3  WR=  33%  P&L ₹   10,470
+  2025-04:
+    gap_fill        n=  1  WR=   0%  P&L ₹   -3,738
+  2025-06:
+    final_hour      n=  2  WR= 100%  P&L ₹   14,665
+    gap_fill        n=  1  WR= 100%  P&L ₹    8,615
+    range_break     n=  1  WR=   0%  P&L ₹   -4,578
+  2025-07:
+    gap_fill        n=  1  WR=   0%  P&L ₹   -7,338
+    range_break     n=  2  WR=  50%  P&L ₹    8,440
+    reversal        n=  3  WR=  67%  P&L ₹   17,662
+  2025-08:
+    gap_fill        n=  4  WR=  25%  P&L ₹   -5,395
+  2025-09:
+    final_hour      n=  1  WR= 100%  P&L ₹    4,310
+    gap_fill        n=  2  WR=   0%  P&L ₹  -11,000
+    momentum        n=  1  WR=   0%  P&L ₹   -3,595
+    range_break     n=  1  WR= 100%  P&L ₹   18,732
+    reversal        n=  4  WR=  50%  P&L ₹    1,805
+  2025-10:
+    final_hour      n=  1  WR= 100%  P&L ₹    2,345
+    gap_fill        n=  1  WR=   0%  P&L ₹   -3,640
+    range_break     n=  1  WR= 100%  P&L ₹    8,802
+  2025-11:
+    final_hour      n=  1  WR= 100%  P&L ₹   17,090
+    gap_fill        n=  1  WR=   0%  P&L ₹   -3,782
+    reversal        n=  3  WR= 100%  P&L ₹   15,506
+  2025-12:
+    final_hour      n=  2  WR= 100%  P&L ₹    4,698
+    gap_fill        n=  2  WR=  50%  P&L ₹    2,455
+    reversal        n=  3  WR=  33%  P&L ₹  -12,015
+  2026-01:
+    final_hour      n=  1  WR=   0%  P&L ₹   -7,105
+    gap_fill        n=  2  WR=  50%  P&L ₹    1,232
+    momentum        n=  2  WR= 100%  P&L ₹   15,558
+    reversal        n=  1  WR= 100%  P&L ₹    8,390
+  2026-02:
+    final_hour      n=  1  WR=   0%  P&L ₹   -6,168
+    gap_fill        n=  3  WR=  33%  P&L ₹  -16,372
+    momentum        n=  1  WR=   0%  P&L ₹  -13,660
+    reversal        n=  5  WR=  20%  P&L ₹  -14,562
+
+  --- EXIT REASONS (all trades) ---
+    SL20           46
+    TARGET         35
+    TIME_10PCT     17
+    TRAIL           9
+
+  --- WHAT IS WORKING vs NOT (setup-level, this run) ---
+    Stronger edge (heuristic): final_hour, reversal
+    Weak / losing (heuristic): range_break, momentum, gap_fill
+    Low sample size:           —
+
+========================================================================
+ NOTES
+========================================================================
+  • Baseline uses legacy premium sim; can bankrupt the modeled account.
+  • Hybrid uses NSE-style prem + HybridTrail + hybrid score; path differs a lot.
+  • 'Working' here = stats on this historical file, not a live guarantee.

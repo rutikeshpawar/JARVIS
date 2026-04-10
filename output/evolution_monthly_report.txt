@@ -1,0 +1,16 @@
+JARVIS OMEGA — Monthly report
+================================================
+  start_capital: 20000.0
+  end_capital: 13656.07
+  total_pnl: -6343.93
+  total_return_pct: -31.72
+  total_trades: 2
+  wins: 0
+  losses: 2
+  win_rate_pct: 0.0
+  profit_factor: 0.0
+  max_drawdown_pct: 31.72
+  rows_scanned: 3500
+
+Monthly PnL:
+  2024-04: ₹-6,343.93  cap ₹13,656.07

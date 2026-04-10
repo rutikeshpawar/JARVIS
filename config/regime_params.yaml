@@ -1,0 +1,93 @@
+# Regime-specific parameter overrides
+# These override base strategy parameters based on market regime
+
+regimes:
+  momentum_up:
+    description: "Strong uptrend with high momentum"
+    confidence_boost: 10
+    strategy_weights:
+      orb_oi: 1.5
+      vwap_pcr: 0.8
+      supertrend_oi: 1.3
+    parameter_overrides:
+      # Wider targets in momentum
+      t1_profit_pct: 30
+      t2_profit_pct: 50
+      t3_profit_pct: 70
+      # Higher position sizing
+      max_lots: 2
+      # Relaxed filters
+      vix_threshold: 22
+      
+  momentum_down:
+    description: "Strong downtrend with high momentum"
+    confidence_boost: 10
+    strategy_weights:
+      orb_oi: 1.5
+      vwap_pcr: 0.8
+      supertrend_oi: 1.3
+    parameter_overrides:
+      # Wider targets in momentum
+      t1_profit_pct: 30
+      t2_profit_pct: 50
+      t3_profit_pct: 70
+      # Higher position sizing
+      max_lots: 2
+      # Relaxed filters
+      vix_threshold: 22
+      
+  mean_reversion:
+    description: "Sideways market with mean-reverting behavior"
+    confidence_boost: 5
+    strategy_weights:
+      orb_oi: 0.7
+      vwap_pcr: 1.4
+      supertrend_oi: 0.6
+    parameter_overrides:
+      # Tighter targets in mean reversion
+      t1_profit_pct: 15
+      t2_profit_pct: 25
+      t3_profit_pct: 35
+      # Smaller position sizing
+      max_lots: 1
+      # Stricter filters
+      vix_threshold: 18
+      skip_if_wide_cpr: true
+      
+  low_vol_squeeze:
+    description: "Low volatility compression phase"
+    confidence_boost: 0
+    strategy_weights:
+      orb_oi: 1.2
+      vwap_pcr: 0.9
+      supertrend_oi: 1.1
+    parameter_overrides:
+      # Wait for breakout then wider targets
+      t1_profit_pct: 25
+      t2_profit_pct: 45
+      t3_profit_pct: 65
+      # Full size on breakout
+      max_lots: 2
+      # IV-related filters
+      min_iv_rank: 20
+      max_iv_rank: 40
+      
+  crisis:
+    description: "High volatility crisis mode"
+    confidence_boost: -20
+    strategy_weights:
+      orb_oi: 0.2
+      vwap_pcr: 0.3
+      supertrend_oi: 0.2
+    parameter_overrides:
+      # Very tight targets or no trades
+      t1_profit_pct: 10
+      t2_profit_pct: 15
+      t3_profit_pct: 20
+      # Minimal position sizing
+      max_lots: 1
+      # Very strict filters
+      vix_threshold: 25
+      min_confidence: 80
+      # Skip most strategies
+      skip_strategies: ["orb_oi", "supertrend_oi"]

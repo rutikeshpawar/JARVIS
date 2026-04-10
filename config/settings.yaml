@@ -1,0 +1,217 @@
+# ===== CAPITAL & RISK =====
+capital:
+  initial: 30000
+  max_risk_per_trade_pct: 7          # Max 7% of capital per trade
+  max_daily_loss: 4000               # Stop trading if daily loss exceeds this
+  max_weekly_loss: 6000              # Stop trading if weekly loss exceeds this
+  max_consecutive_losses: 2          # Stop after N consecutive losses in a day
+  margin_buffer_pct: 25              # Keep 25% buffer over required margin
+
+# ===== BROKER CONFIG =====
+broker:
+  primary: "angelone"                # angelone or upstox
+  backup: "upstox"
+  auto_failover: true                # Switch to backup if primary fails
+  max_retries: 3
+  retry_delay_seconds: 2
+  order_type: "MARKET"               # MARKET or LIMIT
+  product_type: "INTRADAY"           # INTRADAY or CARRYFORWARD
+
+# ===== INSTRUMENT =====
+instrument:
+  symbol: "NIFTY"
+  exchange: "NFO"
+  lot_size: 75                       # Current Nifty lot size (auto-update from API)
+  max_lots: 2                        # Max lots per trade at 30k capital
+  preferred_expiry: "weekly"         # weekly or monthly
+  strike_selection: "atm_or_1itm"    # ATM or 1 strike ITM for better delta
+
+# ===== TRADING HOURS =====
+trading_hours:
+  market_open: "09:15"
+  market_close: "15:30"
+  no_trade_before: "09:20"           # Wait 5 min after open
+  no_new_trade_after: "14:45"        # No new trades after 2:45 PM
+  force_close_by: "15:15"            # Close all by 3:15 PM
+  lunch_dead_zone_start: "12:00"     # No trades during lunch
+  lunch_dead_zone_end: "13:00"
+  orb_window_start: "09:20"
+  orb_window_end: "10:30"
+  vwap_window_start: "10:30"
+  vwap_window_end: "14:30"
+
+# ===== CONFIDENCE SCORING WEIGHTS =====
+confidence:
+  min_score_trade: 65                # Minimum score to take any trade
+  min_score_2nd_trade: 75            # Higher bar for 2nd trade of the day
+  full_size_threshold: 75            # Score > 75 = full position (2 lots)
+  half_size_threshold: 65            # Score 65-75 = half position (1 lot)
+  weights:
+    oi_confirmation: 20
+    pcr_support: 15
+    technical_alignment: 15
+    volume_spike: 10
+    iv_rank_favorable: 10
+    global_correlation: 10
+    regime_fit: 10
+    news_sentiment: 10
+
+# ===== DATA SOURCES =====
+data:
+  nifty_spot_symbol: "NIFTY 50"
+  vix_symbol: "INDIA VIX"
+  sgx_symbol: "SGX Nifty"
+  global_tickers:
+    dow_futures: "YM=F"
+    usd_inr: "USDINR=X"
+    crude_oil: "CL=F"
+  news_feeds:
+    - "https://news.google.com/rss/search?q=nifty+OR+RBI+OR+sensex"
+    - "https://www.moneycontrol.com/rss/latestnews.xml"
+  fii_dii_url: "https://www.nseindia.com/api/fiidiiActivity"
+  option_chain_url: "https://www.nseindia.com/api/option-chain-indices?symbol=NIFTY"
+  oi_scan_interval_seconds: 300       # Scan OI every 5 minutes
+  candle_interval: "5minute"          # 5-min candles for all indicators
+
+# ===== COSTS (for accurate P&L) =====
+costs:
+  brokerage_per_order: 20            # Zerodha/AngelOne flat fee
+  stt_sell_pct: 0.0625               # STT on sell side
+  exchange_charges_pct: 0.053        # NSE exchange charges
+  gst_pct: 18                        # GST on brokerage
+  stamp_duty_buy_pct: 0.003          # Stamp duty on buy
+  estimated_slippage_atm: 1.5        # Points slippage for ATM strikes
+  estimated_slippage_otm: 3.0        # Points slippage for OTM strikes
+
+# ===== REGIME DETECTION =====
+regime:
+  model_type: "random_forest"        # random_forest or kmeans
+  retrain_every_n_days: 30
+  features:
+    - "vix"
+    - "atr_14"
+    - "adx_14"
+    - "bollinger_width"
+    - "oi_ratio"
+    - "5day_return"
+
+# ===== 9 ALL FEATURES =====
+features:
+  enabled_9_all:
+    - advanced_pcr                 # Advanced PCR with multiple timeframes
+    - oi_velocity                  # OI velocity and acceleration
+    - gamma_exposure               # Gamma exposure with Black-Scholes
+    - volatility_surface           # IV surface and term structure
+    - options_flow                 # Options flow and large order detection
+    - market_microstructure        # Market microstructure analysis
+    - correlation_analysis         # Global market correlation
+    - momentum_cycles              # Momentum cycles and patterns
+    - support_resistance           # Support/resistance levels
+  
+  weights:
+    advanced_pcr: 0.15
+    oi_velocity: 0.12
+    gamma_exposure: 0.13
+    volatility_surface: 0.11
+    options_flow: 0.12
+    market_microstructure: 0.10
+    correlation_analysis: 0.09
+    momentum_cycles: 0.09
+    support_resistance: 0.09
+  
+  thresholds:
+    min_confidence: 60             # Minimum confidence for features
+    signal_strength: 0.7           # Minimum signal strength
+    correlation_threshold: 0.6     # Minimum correlation for signals
+  
+  advanced_pcr:
+    atm_range: 0.02                # ATM range (2% of spot)
+    otm_range: 0.05                # OTM range (5% of spot)
+    momentum_threshold: 0.1        # PCR momentum threshold
+  
+  oi_velocity:
+    institutional_threshold: 100000 # Institutional OI change threshold
+    velocity_window: 5             # Velocity calculation window (minutes)
+    acceleration_window: 15        # Acceleration calculation window (minutes)
+  
+  gamma_exposure:
+    gex_threshold: 1000000         # GEX significance threshold
+    expiry_days: 7                # Days to expiry for calculations
+  
+  volatility_surface:
+    skew_threshold: 5              # IV skew significance threshold
+    term_structure_window: 30     # Term structure analysis window (days)
+  
+  options_flow:
+    large_flow_threshold: 100000   # Large order flow threshold
+    flow_imbalance_threshold: 0.3  # Flow imbalance significance
+  
+  market_microstructure:
+    spread_threshold: 0.02         # High spread threshold
+    volume_imbalance_threshold: 0.2 # Volume imbalance threshold
+  
+  correlation_analysis:
+    sgx_weight: 0.4                # SGX Nifty correlation weight
+    dow_weight: 0.25               # Dow Jones correlation weight
+    usd_inr_weight: 0.2            # USD/INR correlation weight
+    crude_weight: 0.15             # Crude oil correlation weight
+  
+  momentum_cycles:
+    short_term_period: 5           # Short-term momentum period
+    medium_term_period: 10         # Medium-term momentum period
+    long_term_period: 20           # Long-term momentum period
+    consistency_threshold: 0.6      # Momentum consistency threshold
+  
+  support_resistance:
+    lookback_period: 20            # Support/resistance lookback period
+    near_level_threshold: 0.02     # Near level threshold (2%)
+    oi_strength_threshold: 1000000 # OI strength threshold
+
+# ===== LIVE TRADING =====
+live_trading:
+  enabled: false                    # Live trading disabled by default
+  detection:
+    enabled: true                   # Enable opportunity detection
+    min_confidence_threshold: 65   # Minimum confidence for opportunities
+    max_opportunities_per_minute: 2 # Max opportunities per minute
+    opportunity_cooldown_seconds: 30 # Cooldown between opportunities
+    strategies_enabled: ["ORB_OI", "VWAP_PCR", "Supertrend_OI"]
+    market_hours_only: true         # Only detect during market hours
+    weekend_detection: false        # No weekend detection
+  
+  execution:
+    slippage_points: 2             # Expected slippage in points
+    retry_attempts: 3              # Order retry attempts
+    retry_delay_seconds: 1          # Delay between retries
+    max_order_size_lots: 5         # Max order size in lots
+    order_timeout_seconds: 30       # Order timeout
+  
+  risk_limits:
+    max_daily_trades: 20            # Max trades per day
+    max_consecutive_losses: 3       # Max consecutive losses
+    max_drawdown_pct: 10           # Max drawdown percentage
+    max_exposure_pct: 50            # Max exposure percentage
+
+# ===== NOTIFICATIONS =====
+notifications:
+  telegram:
+    enabled: true
+    bot_token: ${TELEGRAM_BOT_TOKEN}
+    chat_id: ${TELEGRAM_CHAT_ID}
+    trade_entries: true
+    trade_exits: true
+    daily_summary: true
+    circuit_breakers: true
+    errors: true
+
+# ===== MODES =====
+mode: "backtest"                      # backtest | paper | live
+live_trading_blocked: true            # MUST be false + BLOCKED.lock deleted to go live
+backtest:
+  start_date: "2024-03-01"          # Backtest start date
+  end_date: "2024-03-31"            # Backtest end date (1 month)
+  initial_capital: 30000               # Starting capital
+  realistic_simulation: true               # Enable realistic market simulation
+  market_conditions: true                 # Enable market condition simulation
+  cost_modeling: true                   # Enable realistic cost modeling
+  detailed_results: true                   # Enable detailed trade analysis

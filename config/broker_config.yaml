@@ -1,0 +1,41 @@
+# AngelOne SmartAPI Configuration
+angelone:
+  api_key: "${ANGELONE_API_KEY}"
+  client_id: "${ANGELONE_CLIENT_ID}"
+  password: "${ANGELONE_PASSWORD}"
+  totp_secret: "${ANGELONE_TOTP_SECRET}"
+  base_url: "https://apiconnect.angelbroking.com"
+  timeout_seconds: 30
+  rate_limit_per_second: 3
+
+# Upstox API Configuration  
+upstox:
+  api_key: "${UPSTOX_API_KEY}"
+  api_secret: "${UPSTOX_API_SECRET}"
+  redirect_uri: "http://localhost:8888/callback"
+  access_token: "${UPSTOX_ACCESS_TOKEN}"
+  refresh_token: "${UPSTOX_REFRESH_TOKEN}"
+  base_url: "https://api.upstox.com/v2"
+  timeout_seconds: 30
+  rate_limit_per_second: 3
+
+# Instrument Tokens (NSE format)
+instruments:
+  nifty:
+    angelone_token: "99926000"
+    upstox_token: "NSE_INDEX|Nifty 50"
+    symbol: "NIFTY"
+    exchange: "NFO"
+    lot_size: 75
+  banknifty:
+    angelone_token: "99926017"
+    upstox_token: "NSE_INDEX|Nifty Bank"
+    symbol: "BANKNIFTY"
+    exchange: "NFO"
+    lot_size: 15
+  finnifty:
+    angelone_token: "99926037"
+    upstox_token: "NSE_INDEX|Nifty Fin Service"
+    symbol: "FINNIFTY"
+    exchange: "NFO"
+    lot_size: 40
