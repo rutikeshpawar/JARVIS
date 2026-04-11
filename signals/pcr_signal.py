@@ -61,6 +61,10 @@ class PCRSignal(BaseSignalGenerator):
         try:
             current_time = datetime.now()
             
+            # Session validation - block signals outside market hours
+            if not self._validate_session(current_time, 'pcr_support'):
+                return None
+            
             # Calculate PCR
             pcr_value = calculate_pcr(option_chain)
             if pcr_value <= 0:

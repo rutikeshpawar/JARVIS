@@ -394,6 +394,47 @@ def _bs_gamma(S: float, K: float, T_days: float, iv_pct: float) -> float:
         return 0.0001  # Default small gamma
 
 
+def calculate_option_premium(
+    spot: float,
+    strike: float, 
+    expiry_days: float,
+    vix: float,
+    option_type: str  # 'CE' or 'PE'
+) -> float:
+    """
+    Full Black-Scholes option premium.
+    Used in backtest AND paper AND live as fallback.
+    """
+    import math
+    T = max(float(expiry_days), 0.25) / 365.0
+    S = float(spot)
+    K = float(strike)
+    r = 0.065  # India risk-free rate
+    sigma = max(float(vix), 5.0) / 100.0
+
+    d1 = (math.log(S/K) + (r + 0.5*sigma**2)*T) / (sigma*math.sqrt(T))
+    d2 = d1 - sigma*math.sqrt(T)
+
+    def N(x):
+        return 0.5*(1 + math.erf(x/math.sqrt(2)))
+
+    if option_type == 'CE':
+        premium = S*N(d1) - K*math.exp(-r*T)*N(d2)
+    else:
+        premium = K*math.exp(-r*T)*N(-d2) - S*N(-d1)
+
+    # Minimum premium = intrinsic value
+    if option_type == 'CE':
+        intrinsic = max(0, S - K)
+    else:
+        intrinsic = max(0, K - S)
+
+    return max(round(float(premium), 2), intrinsic)
+
+def get_atm_strike(spot: float, lot_size: int = 65) -> int:
+    """Get ATM strike. Always dynamic, never hardcoded."""
+    return int(round(spot / 50) * 50)
+
 def analyze_oi_distribution(option_chain: Dict[str, Any]) -> Dict[str, Any]:
     """Analyze OI distribution across strikes."""
     try:

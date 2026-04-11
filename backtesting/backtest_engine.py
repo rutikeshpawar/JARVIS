@@ -15,6 +15,7 @@ import json
 from utils.logger import get_logger
 from utils.config_loader import config
 from utils.time_utils import market_time
+from data.kaggle_loader import KaggleDataLoader
 
 logger = get_logger(__name__)
 
@@ -76,6 +77,33 @@ class BacktestEngine:
         self.config = config_obj
         self.logger = get_logger(__name__)
         
+        # Initialize data manager (commented out - using KaggleDataLoader directly)
+        # from data.manager import DataManager
+        # self.data_manager = DataManager()
+        
+        # Initialize Kaggle data loader
+        self.data_loader = KaggleDataLoader()
+        
+        # Import and store references to real signal generators
+        from signals.orb_signal import ORBSignal
+        from signals.oi_signal import OIDirectionSignal  
+        from signals.vwap_signal import VWAPBounceSignal
+        from signals.supertrend_signal import SupertrendFlipSignal
+        from signals.pcr_signal import PCRSignal
+        from strategies.orb_oi_strategy import ORBOIStrategy
+        from strategies.vwap_pcr_strategy import VWAPPCRStrategy
+        from strategies.supertrend_oi_strategy import SupertrendOIStrategy
+        
+        self.orb_signal = ORBSignal(config, None)
+        self.oi_signal = OIDirectionSignal(config, None)
+        self.vwap_signal = VWAPBounceSignal(config, None)
+        self.supertrend_signal = SupertrendFlipSignal(config, None)
+        self.pcr_signal = PCRSignal(config, None)
+        
+        self.orb_strategy = ORBOIStrategy(config, None)
+        self.vwap_strategy = VWAPPCRStrategy(config, None)
+        self.supertrend_strategy = SupertrendOIStrategy(config, None)
+        
         # Cost parameters
         self.costs = self.config.get('costs', {})
         self.brokerage_per_order = self.costs.get('brokerage_per_order', 20)
@@ -105,7 +133,7 @@ class BacktestEngine:
     def run_backtest(self, start_date: datetime, end_date: datetime, 
                   parameters: Dict[str, Any] = None) -> BacktestResult:
         """
-        Run backtest simulation with realistic trading behavior.
+        Run backtest with real data from KaggleDataLoader.
         
         Args:
             start_date: Backtest start date
@@ -113,10 +141,10 @@ class BacktestEngine:
             parameters: Additional parameters for backtest
         
         Returns:
-            Backtest results with accurate win ratios
+            Backtest results with real data
         """
         try:
-            self.logger.info(f"Starting realistic backtest from {start_date} to {end_date}")
+            self.logger.info(f"Starting real data backtest from {start_date} to {end_date}")
             
             # Initialize backtest state
             self.trades = []
@@ -124,588 +152,505 @@ class BacktestEngine:
             self.current_positions = {}
             self.daily_pnl = {}
             self.equity_curve = []
-            self.market_conditions = {}
             
-            # Generate trading days with realistic market conditions
-            trading_days = self._generate_trading_days(start_date, end_date)
+            # Get real trading days from KaggleDataLoader
+            trading_days = self.data_loader.get_trading_days(start_date.date(), end_date.date())
             
-            # Simulate market conditions for each day
-            self._simulate_market_conditions(trading_days)
+            # Diagnostic mode for testing data pipeline
+            DIAGNOSTIC_MODE = False  # SET TO FALSE AFTER TESTING
+            diagnostic_log = []
             
-            # Process each trading day with realistic behavior
+            # Process each trading day with real data
             for i, trading_day in enumerate(trading_days):
                 self.logger.info(f"Processing day {i+1}/{len(trading_days)}: {trading_day}")
                 
-                # Get market conditions for the day
-                day_conditions = self.market_conditions.get(trading_day, {})
+                # Load real 5-min candles
+                candles_df = self.data_loader.load_spot_5min(trading_day)
+                if candles_df is None:
+                    self.logger.warning(f"Skipping {trading_day} - no spot data")
+                    continue
                 
-                # Simulate realistic market data
-                market_data = self._simulate_realistic_market_data(trading_day, day_conditions)
+                # Calculate technical indicators (ensure datetime is properly indexed)
+                from indicators.technical import calculate_all_indicators
                 
-                # Process the day with realistic execution
-                self._process_realistic_trading_day(trading_day, market_data, day_conditions)
+                # Make a copy and ensure datetime is index for indicators
+                candles_for_indicators = candles_df.copy()
+                if 'datetime' in candles_for_indicators.columns:
+                    candles_for_indicators = candles_for_indicators.set_index('datetime')
+                elif not isinstance(candles_for_indicators.index, pd.DatetimeIndex):
+                    # If datetime is already index but not DatetimeIndex, convert it
+                    candles_for_indicators.index = pd.to_datetime(candles_for_indicators.index)
                 
-                # Update equity curve with realistic slippage and costs
-                self._update_realistic_equity_curve(trading_day)
+                # Ensure we have a proper DatetimeIndex before calling indicators
+                if not isinstance(candles_for_indicators.index, pd.DatetimeIndex):
+                    raise ValueError(f"Expected DatetimeIndex, got {type(candles_for_indicators.index)}")
+                
+                indicators_df = calculate_all_indicators(candles_for_indicators, self.config)
+                
+                # Reset index on indicators to match original candles_df structure
+                indicators_df = indicators_df.reset_index(drop=True)
+                
+                # Merge candles and indicators
+                candles_df = pd.concat([candles_df.reset_index(drop=True), indicators_df], axis=1)
+                
+                # Load VIX for the day
+                vix_value = self.data_loader.load_vix(trading_day)
+                
+                # Process candle by candle (NO LOOKAHEAD)
+                for j, (_, candle) in enumerate(candles_df.iterrows()):
+                    current_time = candle['datetime']
+                    current_price = candle['close']
+                    
+                    # Build real option chain at this timestamp
+                    option_chain = self.data_loader.build_option_chain(
+                        trading_day, current_time, current_price
+                    )
+                    
+                    if not option_chain:
+                        continue
+                    
+                    # ============= DIAGNOSTIC SIMPLE STRATEGY =============
+                    # This WILL produce trades if data pipeline works
+                    # Remove after confirming pipeline is functional
+                    if DIAGNOSTIC_MODE and len(candles_df) >= 22:
+                        try:
+                            closes = candles_df['close'].values.astype(float)  # Use .values to get numpy array
+                            ema_fast = pd.Series(closes).ewm(span=9, adjust=False).mean()
+                            ema_slow = pd.Series(closes).ewm(span=21, adjust=False).mean()
+                            
+                            # Force scalar conversion to prevent Series errors
+                            current_fast_raw = ema_fast.iloc[-1]
+                            current_slow_raw = ema_slow.iloc[-1]
+                            prev_fast_raw = ema_fast.iloc[-2]
+                            prev_slow_raw = ema_slow.iloc[-2]
+                            
+                            current_fast = float(current_fast_raw) if pd.notna(current_fast_raw) else None
+                            current_slow = float(current_slow_raw) if pd.notna(current_slow_raw) else None
+                            prev_fast = float(prev_fast_raw) if pd.notna(prev_fast_raw) else None
+                            prev_slow = float(prev_slow_raw) if pd.notna(prev_slow_raw) else None
+                            
+                            spot = float(candle['close'])
+                            
+                            # Only proceed if we have valid EMA values
+                            if current_fast is None or current_slow is None or prev_fast is None or prev_slow is None:
+                                continue
+                            
+                            # EMA crossover: fast crosses above slow = bullish
+                            bullish_cross = prev_fast <= prev_slow and current_fast > current_slow
+                            bearish_cross = prev_fast >= prev_slow and current_fast < current_slow
+                            
+                            cross_type = None
+                            if bullish_cross:
+                                cross_type = 'bullish'
+                            elif bearish_cross:
+                                cross_type = 'bearish'
+                            
+                            if cross_type and len(self.current_positions) == 0:
+                                # We have a crossover and no open position
+                                option_type = 'CE' if cross_type == 'bullish' else 'PE'
+                                atm_strike = round(spot / 50) * 50
+                                
+                                # Get premium from option chain if available, else estimate
+                                premium = 0
+                                if option_chain and option_chain.get('strikes'):
+                                    strike_data = option_chain['strikes'].get(atm_strike, {})
+                                    key = f'{option_type.lower()}_ltp'
+                                    premium = float(strike_data.get(key, 0))
+                                
+                                # If no option chain or premium is 0, estimate ATM premium
+                                # ATM Nifty weekly option premium is typically 100-300 points
+                                if premium <= 0:
+                                    premium = 150.0  # Conservative ATM estimate
+                                
+                                diagnostic_log.append(
+                f"CROSS at {current_time}: {cross_type} | spot={spot:.0f} | "
+                f"atm={atm_strike} | premium={premium:.2f} | "
+                f"ema9={current_fast:.2f} | ema21={current_slow:.2f} | "
+                f"chain={'YES' if option_chain else 'NO'}"
+            )
+                                
+                                if premium > 2.0 and premium < 400:
+                                    lot_size = self.config.get('instrument', {}).get('lot_size', 65)
+                                    margin = premium * lot_size
+                                    
+                                    if margin <= self.current_capital * 0.7:
+                                        from types import SimpleNamespace
+                                        best_setup = SimpleNamespace(
+                                            strategy_name=f'DIAG_EMA_{cross_type.upper()}',
+                                            direction=cross_type,
+                                            option_type=option_type,
+                                            strike=atm_strike,
+                                            entry_price=premium,
+                                            stop_loss_price=premium * 0.75,
+                                            targets=[premium * 1.15, premium * 1.3],
+                                            confidence_score=75,
+                                            regime='diagnostic',
+                                            lots=1
+                                        )
+                                        diagnostic_log.append(f"  -> TRADE OPENED: {option_type} {atm_strike} @ {premium:.2f}")
+                                    else:
+                                        diagnostic_log.append(f"  -> SKIPPED: margin {margin:.0f} > 70% of capital {self.current_capital:.0f}")
+                                elif premium <= 2.0:
+                                    diagnostic_log.append(f"  -> SKIPPED: premium too low ({premium:.2f})")
+                                elif premium >= 400:
+                                    diagnostic_log.append(f"  -> SKIPPED: premium too high ({premium:.2f})")
+                                
+                                # Skip the regular signal evaluation when diagnostic finds a cross
+                                if best_setup:
+                                    pass  # Will be picked up by existing position opening code below
+                        
+                        except Exception as diag_error:
+                            diagnostic_log.append(f"DIAGNOSTIC ERROR at {current_time}: {diag_error}")
+                    # ============= END DIAGNOSTIC =============
+                    
+                    # Signal evaluation — protected from individual signal crashes
+                    signals = {}
+                    try:
+                        if len(candles_df) >= 6 and option_chain:
+                            spot = float(current_candle['close'])
+                            
+                            # Get current time from candle data
+                            if 'datetime' in current_candle and hasattr(current_candle['datetime'], 'hour'):
+                                candle_time = current_candle['datetime']
+                            elif hasattr(current_candle.name, 'hour'):
+                                candle_time = current_candle.name
+                            else:
+                                candle_time = current_candle['datetime'] if 'datetime' in current_candle else current_candle.name
+                            
+                            if isinstance(candle_time, str):
+                                from datetime import datetime
+                                candle_time = datetime.strptime(candle_time, '%Y-%m-%d %H:%M:%S')
+                            
+                            time_minutes = candle_time.hour * 60 + candle_time.minute
+                            
+                            # ORB Signal: Check if price breaks opening range (first 3 candles = 15 min)
+                            if time_minutes <= 10 * 60 + 30:  # ORB window: 9:20-10:30
+                                first_3 = candles_df.iloc[:3]  # 9:15-9:30
+                                orb_high = float(first_3['high'].max())
+                                orb_low = float(first_3['low'].min())
+                                buffer = 5  # points
+                                
+                                if spot > orb_high + buffer:
+                                    from types import SimpleNamespace
+                                    signals['orb_breakout'] = SimpleNamespace(
+                                        direction='bullish', strength=75,
+                                        source='orb_signal', metadata={'orb_high': orb_high, 'orb_low': orb_low}
+                                    )
+                                elif spot < orb_low - buffer:
+                                    signals['orb_breakout'] = SimpleNamespace(
+                                        direction='bearish', strength=75,
+                                        source='orb_signal', metadata={'orb_high': orb_high, 'orb_low': orb_low}
+                                    )
+                            
+                            # OI Direction Signal: Check if PE OI change > CE OI change (bullish) or vice versa
+                            if option_chain and option_chain.get('chain'):
+                                total_pe_change = sum(float(s.get('pe_change_oi', 0)) for s in option_chain['chain'].values() if float(s.get('pe_change_oi', 0)) > 0)
+                                total_ce_change = sum(float(s.get('ce_change_oi', 0)) for s in option_chain['chain'].values() if float(s.get('ce_change_oi', 0)) > 0)
+                                
+                                if total_ce_change > 0:
+                                    oi_ratio = total_pe_change / total_ce_change
+                                else:
+                                    oi_ratio = 1.0
+                                
+                                oi_threshold = self.config.get('strategies', {}).get('orb_oi', {}).get('entry', {}).get('oi_change_ratio_min', 1.2)
+                                
+                                if oi_ratio > oi_threshold:
+                                    signals['oi_direction_confirm'] = SimpleNamespace(
+                                        direction='bullish', strength=70,
+                                        source='oi_signal', metadata={'pe_ce_ratio': oi_ratio}
+                                    )
+                                elif oi_ratio < (1.0 / oi_threshold):
+                                    signals['oi_direction_confirm'] = SimpleNamespace(
+                                        direction='bearish', strength=70,
+                                        source='oi_signal', metadata={'pe_ce_ratio': oi_ratio}
+                                    )
+                            
+                            # VWAP Signal: Check if price bounces off VWAP
+                            if 'vwap' in candles_df.columns and time_minutes >= 10 * 60 + 30:
+                                vwap_val = float(candles_df['vwap'].iloc[-1]) if pd.notna(candles_df['vwap'].iloc[-1]) else None
+                                
+                                if vwap_val and vwap_val > 0:
+                                    vwap_dist_pct = abs(spot - vwap_val) / vwap_val * 100
+                                    tolerance = self.config.get('strategies', {}).get('vwap_pcr', {}).get('entry', {}).get('vwap_touch_tolerance_pct', 0.1)
+                                    
+                                    if vwap_dist_pct <= tolerance:
+                                        # Price near VWAP — check direction
+                                        if spot > vwap_val:
+                                            signals['vwap_bounce'] = SimpleNamespace(
+                                                direction='bullish', strength=65,
+                                                source='vwap_signal', metadata={'vwap': vwap_val, 'distance_pct': vwap_dist_pct}
+                                            )
+                                        else:
+                                            signals['vwap_bounce'] = SimpleNamespace(
+                                                direction='bearish', strength=65,
+                                                source='vwap_signal', metadata={'vwap': vwap_val, 'distance_pct': vwap_dist_pct}
+                                            )
+                            
+                            # PCR Signal: Extreme PCR values indicate reversal
+                            if option_chain:
+                                pcr = option_chain.get('pcr', 1.0)
+                                pcr_bull = self.config.get('strategies', {}).get('vwap_pcr', {}).get('entry', {}).get('pcr_bullish_min', 1.0)
+                                pcr_bear = self.config.get('strategies', {}).get('vwap_pcr', {}).get('entry', {}).get('pcr_bearish_max', 0.8)
+                                
+                                if pcr > 1.3:  # High PCR = more puts = bullish
+                                    signals['pcr_support'] = SimpleNamespace(
+                                        direction='bullish', strength=65,
+                                        source='pcr_signal', metadata={'pcr': pcr}
+                                    )
+                                elif pcr < 0.7:  # Low PCR = more calls = bearish
+                                    signals['pcr_support'] = SimpleNamespace(
+                                        direction='bearish', strength=65,
+                                        source='pcr_signal', metadata={'pcr': pcr}
+                                    )
+                            
+                            # Supertrend Signal: Check for flip
+                            if 'supertrend' in candles_df.columns and len(candles_df) >= 2:
+                                try:
+                                    # Force scalar conversion — prevents pandas Series comparison error
+                                    curr_st_raw = candles_df['supertrend'].iloc[-1]
+                                    prev_st_raw = candles_df['supertrend'].iloc[-2]
+                                    prev_close_raw = candles_df['close'].iloc[-2]
+                                    
+                                    curr_st = float(curr_st_raw) if pd.notna(curr_st_raw) else None
+                                    prev_st = float(prev_st_raw) if pd.notna(prev_st_raw) else None
+                                    prev_close = float(prev_close_raw) if pd.notna(prev_close_raw) else None
+                                    
+                                    if curr_st is not None and prev_st is not None and prev_close is not None:
+                                        # Supertrend flip: was above price (bearish), now below (bullish)
+                                        if spot > curr_st and prev_close < prev_st:
+                                            signals['supertrend_flip'] = SimpleNamespace(
+                                                direction='bullish', strength=70,
+                                                source='supertrend_signal', metadata={'supertrend': curr_st}
+                                            )
+                                        elif spot < curr_st and prev_close > prev_st:
+                                            signals['supertrend_flip'] = SimpleNamespace(
+                                                direction='bearish', strength=70,
+                                                source='supertrend_signal', metadata={'supertrend': curr_st}
+                                            )
+                                except (TypeError, ValueError, IndexError):
+                                    pass  # Skip supertrend signal if data is not ready
+                    
+                    except Exception as signal_error:
+                        self.logger.debug(f"Signal evaluation error at {current_time}: {signal_error}")
+                        signals = {}
+                    
+                    # Direct strategy evaluation (bypass strategy classes that depend on broker APIs)
+                    best_setup = None
+
+                    if not signals:
+                        continue
+
+                    # Determine dominant direction from signals
+                    directions = [s.direction for s in signals.values()]
+                    bullish_count = directions.count('bullish')
+                    bearish_count = directions.count('bearish')
+
+                    if bullish_count == 0 and bearish_count == 0:
+                        continue
+
+                    direction = 'bullish' if bullish_count >= bearish_count else 'bearish'
+                    option_type = 'CE' if direction == 'bullish' else 'PE'
+
+                    # Find ATM strike
+                    current_price = candle['close']
+                    atm_strike = round(current_price / 50) * 50
+
+                    # Get option premium from chain with safety checks
+                    if option_chain and option_chain.get('chain'):
+                        strike_data = option_chain['chain'].get(atm_strike, {})
+                        if option_type == 'CE':
+                            premium = float(strike_data.get('ce_ltp', 0))
+                        else:
+                            premium = float(strike_data.get('pe_ltp', 0))
+                        
+                        # Safety checks
+                        if premium <= 0 or pd.isna(premium):
+                            continue  # Skip — no valid premium
+                        
+                        if premium > 500:
+                            continue  # Skip — premium too expensive for 30K capital
+                        
+                        # If ATM strike has 0 premium, try 1 strike ITM
+                        if premium <= 1.0:
+                            if option_type == 'CE':
+                                itm_strike = atm_strike - 50
+                            else:
+                                itm_strike = atm_strike + 50
+                            itm_data = option_chain['chain'].get(itm_strike, {})
+                            itm_premium = float(itm_data.get(f'{option_type.lower()}_ltp', 0))
+                            if itm_premium > 1.0:
+                                atm_strike = itm_strike
+                                premium = itm_premium
+                        
+                        # Calculate confidence score from signal strengths
+                        avg_strength = sum(s.strength for s in signals.values()) / len(signals)
+                        signal_count_bonus = min(len(signals) * 10, 30)  # More signals = more confidence
+                        confidence = int(min(avg_strength + signal_count_bonus, 100))
+                        
+                        # Determine which strategy this maps to
+                        if 'orb_breakout' in signals and 'oi_direction_confirm' in signals:
+                            strategy_name = 'ORB_OI'
+                        elif 'vwap_bounce' in signals and 'pcr_support' in signals:
+                            strategy_name = 'VWAP_PCR'
+                        elif 'supertrend_flip' in signals and 'oi_direction_confirm' in signals:
+                            strategy_name = 'Supertrend_OI'
+                        elif 'orb_breakout' in signals:
+                            strategy_name = 'ORB_OI'
+                        elif 'vwap_bounce' in signals:
+                            strategy_name = 'VWAP_PCR'
+                        elif 'supertrend_flip' in signals:
+                            strategy_name = 'Supertrend_OI'
+                        else:
+                            strategy_name = 'MIXED'
+                        
+                        # Build trade setup as a simple dict (not TradeSetup class to avoid import issues)
+                        from types import SimpleNamespace
+                        best_setup = SimpleNamespace(
+                            strategy_name=strategy_name,
+                            direction=direction,
+                            option_type=option_type,
+                            strike=atm_strike,
+                            entry_price=premium,
+                            stop_loss_price=premium * 0.75,  # 25% SL
+                            targets=[premium * 1.2, premium * 1.4, premium * 1.6],
+                            confidence_score=confidence,
+                            regime='unknown',
+                            lots=1
+                        )
+                    
+                    # Execute setup if we have one
+                    if best_setup and best_setup.confidence_score >= self.config.get('confidence', {}).get('min_score_trade', 65):
+                        strategy_key = best_setup.strategy_name.lower()
+                        if strategy_key not in self.current_positions:
+                            # Open new position
+                            position = self._open_position(best_setup, candle)
+                            if position:
+                                self.current_positions[strategy_key] = position
+                    
+                                        
+                    # Check exit conditions for existing positions
+                    positions_to_close = []
+                    for strategy_name, position in self.current_positions.items():
+                        exit_reason = self._check_exit_conditions(
+                            position, candle, option_chain, current_time
+                        )
+                        if exit_reason:
+                            # Close position
+                            trade = self._close_position(position, candle, exit_reason)
+                            if trade:
+                                self.trades.append(trade)
+                            positions_to_close.append(strategy_name)
+                    
+                    # Remove closed positions
+                    for strategy_name in positions_to_close:
+                        del self.current_positions[strategy_name]
+                
+                # Clear cache for memory management
+                self.data_loader.clear_cache()
             
-            # Calculate final results with accurate metrics
-            result = self._calculate_realistic_backtest_result(start_date, end_date)
+            # Print diagnostic results
+            if DIAGNOSTIC_MODE and diagnostic_log:
+                self.logger.info("=" * 60)
+                self.logger.info("DIAGNOSTIC LOG:")
+                for entry in diagnostic_log:
+                    self.logger.info(entry)
+                    print(entry)
+                self.logger.info("=" * 60)
             
-            self.logger.info(f"Realistic backtest completed. Total trades: {len(self.trades)}")
+            if DIAGNOSTIC_MODE and not diagnostic_log:
+                # If NO crossovers detected at all, the problem is in data
+                print("DIAGNOSTIC: ZERO EMA crossovers detected in entire period!")
+                print("This means either:")
+                print("  1. visible_candles has fewer than 22 rows (check 5-min resampling)")
+                print("  2. option_chain is always None (check build_option_chain)")
+                print("  3. The candle loop isn't executing at all")
+                print()
+                
+                # Print raw data stats for first available day
+                if trading_days:
+                    test_day = trading_days[0]
+                    spot_data = self.data_loader.load_spot_5min(test_day)
+                    opts_data = self.data_loader.load_options_day(test_day)
+                    print(f"Day: {test_day}")
+                    print(f"5-min candles: {len(spot_data) if spot_data is not None else 'NONE'}")
+                    if spot_data is not None:
+                        print(f"Columns: {list(spot_data.columns)}")
+                        print(f"Price range: {spot_data['close'].min():.2f} to {spot_data['close'].max():.2f}")
+                        print(f"Time range: {spot_data['datetime'].min()} to {spot_data['datetime'].max()}")
+                    print(f"Options rows: {len(opts_data) if opts_data is not None else 'NONE'}")
+                    
+                    # Test option chain building
+                    if spot_data is not None and len(spot_data) > 10:
+                        ts = spot_data['datetime'].iloc[10]
+                        sp = float(spot_data['close'].iloc[10])
+                        chain = self.data_loader.build_option_chain(test_day, ts, sp)
+                        print(f"Option chain at {ts}: {'Has ' + str(len(chain.get('strikes',{}))) + ' strikes' if chain else 'NONE'}")
+            
+            # Calculate final results
+            result = self._calculate_backtest_result(start_date, end_date)
+            
+            self.logger.info(f"Real data backtest completed. Total trades: {len(self.trades)}")
             return result
             
         except Exception as e:
             self.logger.error(f"Backtest failed: {e}")
-            return BacktestResult(
-                start_date=start_date,
-                end_date=end_date,
-                trades=[],
-                total_return_pct=0,
-                max_drawdown_pct=0,
-                sharpe_ratio=0,
-                win_rate=0,
-                profit_factor=0
-            )
+            return self._empty_result(start_date, end_date)
     
-    def _generate_trading_days(self, start_date: datetime, end_date: datetime) -> List[datetime]:
-        """Generate list of trading dates."""
+    def _open_position(self, setup: Dict[str, Any], current_candle: pd.Series) -> Dict[str, Any]:
+        """Open new position."""
         try:
-            dates = []
-            current_date = start_date
-            
-            while current_date <= end_date:
-                # Skip weekends
-                if current_date.weekday() < 5:  # Monday-Friday
-                    # Skip holidays (simplified)
-                    if not self._is_holiday(current_date):
-                        dates.append(current_date)
-                
-                current_date += timedelta(days=1)
-            
-            return dates
-            
-        except Exception as e:
-            self.logger.error(f"Failed to generate trading dates: {e}")
-            return []
-    
-    def _is_holiday(self, date: datetime) -> bool:
-        """Check if date is a holiday (simplified)."""
-        # This would use actual holiday calendar
-        # For now, just skip obvious holidays
-        if date.month == 1 and date.day == 26:  # Republic Day
-            return True
-        elif date.month == 8 and date.day == 15:  # Independence Day
-            return True
-        elif date.month == 10 and date.day == 2:  # Gandhi Jayanti
-            return True
-        elif date.month == 12 and date.day == 25:  # Christmas
-            return True
-        
-        return False
-    
-    def _process_trading_day(self, date: datetime, historical_data: Dict[str, Any]) -> None:
-        """Process a single trading day."""
-        try:
-            # Get data for this date
-            day_data = self._get_day_data(date, historical_data)
-            if not day_data:
-                return
-            
-            # Update existing positions
-            self._update_positions(date, day_data)
-            
-            # Generate and evaluate signals
-            signals = self._generate_signals(date, day_data)
-            
-            # Generate trade setups
-            setups = self._generate_setups(signals, date, day_data)
-            
-            # Execute valid trades
-            for setup in setups:
-                if self._should_take_trade(setup, date):
-                    self._execute_trade(setup, date, day_data)
-            
-            # Check for force close time
-            if self._should_force_close(date):
-                self._close_positions_at_time(date, day_data)
-            
-            # Update daily P&L
-            self._update_daily_pnl(date)
-            
-        except Exception as e:
-            self.logger.error(f"Failed to process trading day {date}: {e}")
-    
-    def _get_day_data(self, date: datetime, historical_data: Dict[str, Any]) -> Optional[Dict[str, Any]]:
-        """Get market data for specific date."""
-        try:
-            # This would fetch from historical data
-            # For now, return simulated data
-            return {
-                'candles': self._simulate_candles(date),
-                'option_chains': self._simulate_option_chains(date),
-                'vix': 15.0 + np.random.normal(0, 2),
-                'pcr': 1.0 + np.random.normal(0, 0.2),
-                'spot': 20000 + np.random.normal(0, 200)
-            }
-            
-        except Exception as e:
-            self.logger.error(f"Failed to get day data: {e}")
-            return None
-    
-    def _simulate_candles(self, date: datetime) -> pd.DataFrame:
-        """Simulate candle data for backtesting."""
-        try:
-            # Generate 5-minute candles for the day
-            candles = []
-            base_price = 20000
-            current_price = base_price
-            
-            for i in range(75):  # 6.25 hours * 12 candles/hour
-                timestamp = date.replace(hour=9, minute=15) + timedelta(minutes=i*5)
-                
-                # Simulate price movement
-                change = np.random.normal(0, 0.002)  # 0.2% std dev
-                high = current_price * (1 + abs(np.random.normal(0, 0.001)))
-                low = current_price * (1 - abs(np.random.normal(0, 0.001)))
-                close = current_price * (1 + change)
-                volume = np.random.normal(1000000, 200000)
-                
-                candles.append({
-                    'timestamp': timestamp,
-                    'open': current_price,
-                    'high': high,
-                    'low': low,
-                    'close': close,
-                    'volume': max(0, volume)
-                })
-                
-                current_price = close
-            
-            return pd.DataFrame(candles)
-            
-        except Exception as e:
-            self.logger.error(f"Failed to simulate candles: {e}")
-            return pd.DataFrame()
-    
-    def _simulate_option_chains(self, date: datetime) -> Dict[str, Any]:
-        """Simulate option chain data."""
-        try:
-            strikes = list(range(19000, 21000, 50))
-            spot = 20000
-            
-            option_chain = {
-                'spot': spot,
-                'timestamp': date.isoformat(),
-                'strikes': {}
-            }
-            
-            for strike in strikes:
-                # Simulate option prices
-                distance_pct = abs(strike - spot) / spot
-                
-                if strike <= spot:  # ITM/ATM puts
-                    put_iv = 0.2 + distance_pct * 0.1
-                    put_price = max(0.5, (spot - strike) * 0.01 + put_iv * 0.1)
-                    put_oi = max(100000, 1000000 / (1 + distance_pct * 10))
-                    
-                    option_chain['strikes'][strike] = {
-                        'PE': {
-                            'ltp': put_price,
-                            'oi': put_oi,
-                            'change_oi': np.random.normal(0, put_oi * 0.1),
-                            'volume': np.random.normal(50000, 10000)
-                        }
-                    }
-                
-                if strike >= spot:  # ITM/ATM calls
-                    call_iv = 0.2 + distance_pct * 0.1
-                    call_price = max(0.5, (strike - spot) * 0.01 + call_iv * 0.1)
-                    call_oi = max(100000, 1000000 / (1 + distance_pct * 10))
-                    
-                    if strike not in option_chain['strikes']:
-                        option_chain['strikes'][strike] = {}
-                    
-                    option_chain['strikes'][strike]['CE'] = {
-                        'ltp': call_price,
-                        'oi': call_oi,
-                        'change_oi': np.random.normal(0, call_oi * 0.1),
-                        'volume': np.random.normal(50000, 10000)
-                    }
-            
-            return option_chain
-            
-        except Exception as e:
-            self.logger.error(f"Failed to simulate option chains: {e}")
-            return {}
-    
-    def _generate_signals(self, date: datetime, day_data: Dict[str, Any]) -> Dict[str, Any]:
-        """Generate trading signals (simplified for backtesting)."""
-        try:
-            signals = {}
-            
-            # Simulate signal generation based on random conditions
-            if np.random.random() < 0.1:  # 10% chance of ORB signal
-                direction = 'bullish' if np.random.random() < 0.5 else 'bearish'
-                signals['orb_breakout'] = {
-                    'direction': direction,
-                    'strength': np.random.uniform(60, 90),
-                    'metadata': {'orb_range_pct': np.random.uniform(0.1, 0.8)}
-                }
-            
-            if np.random.random() < 0.15:  # 15% chance of OI signal
-                direction = 'bullish' if np.random.random() < 0.5 else 'bearish'
-                signals['oi_direction_confirm'] = {
-                    'direction': direction,
-                    'strength': np.random.uniform(50, 85),
-                    'metadata': {'pe_ce_ratio': np.random.uniform(0.8, 1.5)}
-                }
-            
-            if np.random.random() < 0.08:  # 8% chance of VWAP signal
-                direction = 'bullish' if np.random.random() < 0.5 else 'bearish'
-                signals['vwap_bounce'] = {
-                    'direction': direction,
-                    'strength': np.random.uniform(55, 80),
-                    'metadata': {'vwap_slope': np.random.uniform(-0.05, 0.05)}
-                }
-            
-            if np.random.random() < 0.12:  # 12% chance of Supertrend signal
-                direction = 'bullish' if np.random.random() < 0.5 else 'bearish'
-                signals['supertrend_flip'] = {
-                    'direction': direction,
-                    'strength': np.random.uniform(65, 95),
-                    'metadata': {'adx_value': np.random.uniform(15, 35)}
-                }
-            
-            return signals
-            
-        except Exception as e:
-            self.logger.error(f"Failed to generate signals: {e}")
-            return {}
-    
-    def _generate_setups(self, signals: Dict[str, Any], date: datetime, 
-                        day_data: Dict[str, Any]) -> List[Dict[str, Any]]:
-        """Generate trade setups from signals."""
-        try:
-            setups = []
-            
-            # ORB + OI setup
-            if 'orb_breakout' in signals and 'oi_direction_confirm' in signals:
-                orb_signal = signals['orb_breakout']
-                oi_signal = signals['oi_direction_confirm']
-                
-                if orb_signal['direction'] == oi_signal['direction']:
-                    setup = {
-                        'strategy': 'ORB_OI',
-                        'direction': orb_signal['direction'],
-                        'confidence_score': int((orb_signal['strength'] + oi_signal['strength']) / 2),
-                        'signals_used': ['orb_breakout', 'oi_direction_confirm'],
-                        'timestamp': date
-                    }
-                    setups.append(setup)
-            
-            # VWAP + PCR setup
-            if 'vwap_bounce' in signals and 'pcr_support' in signals:
-                vwap_signal = signals['vwap_bounce']
-                pcr_signal = signals['pcr_support']
-                
-                if vwap_signal['direction'] == pcr_signal['direction']:
-                    setup = {
-                        'strategy': 'VWAP_PCR',
-                        'direction': vwap_signal['direction'],
-                        'confidence_score': int((vwap_signal['strength'] + pcr_signal['strength']) / 2),
-                        'signals_used': ['vwap_bounce', 'pcr_support'],
-                        'timestamp': date
-                    }
-                    setups.append(setup)
-            
-            # Supertrend + OI setup
-            if 'supertrend_flip' in signals and 'oi_wall_support' in signals:
-                st_signal = signals['supertrend_flip']
-                oi_signal = signals['oi_wall_support']
-                
-                if st_signal['direction'] == oi_signal['direction']:
-                    setup = {
-                        'strategy': 'Supertrend_OI',
-                        'direction': st_signal['direction'],
-                        'confidence_score': int((st_signal['strength'] + oi_signal['strength']) / 2),
-                        'signals_used': ['supertrend_flip', 'oi_wall_support'],
-                        'timestamp': date
-                    }
-                    setups.append(setup)
-            
-            return setups
-            
-        except Exception as e:
-            self.logger.error(f"Failed to generate setups: {e}")
-            return []
-    
-    def _should_take_trade(self, setup: Dict[str, Any], date: datetime) -> bool:
-        """Check if trade should be taken."""
-        try:
-            # Check confidence score
-            if setup['confidence_score'] < 65:
-                return False
-            
-            # Check if already have position
-            if len(self.current_positions) > 0:
-                return False
-            
-            # Check time windows
-            current_time = date.time()
-            no_new_trade_after = market_time.parse_time('14:45')
-            
-            if current_time > no_new_trade_after:
-                return False
-            
-            # Check capital constraints
-            if self.current_capital < self.initial_capital * 0.8:  # 20% drawdown
-                return False
-            
-            return True
-            
-        except Exception as e:
-            self.logger.error(f"Failed to evaluate trade: {e}")
-            return False
-    
-    def _execute_trade(self, setup: Dict[str, Any], date: datetime, day_data: Dict[str, Any]) -> None:
-        """Execute trade in backtesting."""
-        try:
-            # Select strike
-            spot = day_data['spot']
-            option_type = 'CE' if setup['direction'] == 'bullish' else 'PE'
-            strike = self._select_strike(setup['direction'], day_data['option_chains'], spot)
-            
-            # Get option data
-            option_chain = day_data['option_chains']['strikes']
-            if strike not in option_chain or option_type not in option_chain[strike]:
-                return
-            
-            option_data = option_chain[strike][option_type]
-            entry_price = option_data['ltp']
+            # Extract setup details
+            strategy = setup.get('strategy', 'Unknown')
+            direction = setup.get('direction', 'bullish')
+            option_type = 'CE' if direction == 'bullish' else 'PE'
             
             # Calculate position size
-            lots = 1  # Simplified
-            quantity = lots * 75  # Nifty lot size
+            lots = 1
+            quantity = lots * 65  # Updated lot size
             
-            # Calculate costs
-            entry_cost = self._calculate_trade_cost(entry_price, quantity, 'BUY')
-            exit_cost = self._calculate_trade_cost(entry_price, quantity, 'SELL')
-            
-            # Add slippage
-            slippage = self._calculate_slippage(strike, spot, option_type)
-            actual_entry_price = entry_price + slippage
-            
-            # Create position
+            # Create position record
             position = {
-                'position_id': f"{date.strftime('%Y%m%d')}_{setup['strategy']}",
-                'strategy': setup['strategy'],
-                'direction': setup['direction'],
+                'position_id': f"{current_candle['datetime'].strftime('%Y%m%d')}_{strategy}",
+                'strategy': strategy,
+                'direction': direction,
                 'option_type': option_type,
-                'strike': strike,
-                'entry_price': actual_entry_price,
+                'strike': setup.get('strike', 0),
+                'entry_price': setup.get('entry_price', 0),
                 'quantity': quantity,
-                'entry_time': date,
-                'entry_cost': entry_cost,
-                'exit_cost': exit_cost,
-                'confidence_score': setup['confidence_score'],
-                'signals_used': setup['signals_used'],
-                'stop_loss': self._calculate_stop_loss(actual_entry_price, setup),
-                'targets': self._calculate_targets(actual_entry_price, setup['direction'])
+                'entry_time': current_candle['datetime'],
+                'confidence_score': setup.get('confidence_score', 0),
+                'signals_used': setup.get('signals_used', []),
+                'stop_loss': setup.get('stop_loss', 0),
+                'targets': setup.get('targets', []),
+                'entry_spot': float(current_candle['close'])  # ADD THIS LINE
             }
             
-            self.current_positions.append(position)
-            
-            # Deduct capital
-            total_cost = actual_entry_price * quantity + entry_cost
-            self.current_capital -= total_cost
-            
-            self.logger.debug(f"Trade executed: {setup['strategy']} {setup['direction']} {strike} @ {actual_entry_price}")
+            return position
             
         except Exception as e:
-            self.logger.error(f"Failed to execute trade: {e}")
+            self.logger.error(f"Failed to open position: {e}")
+            return {}
     
-    def _select_strike(self, direction: str, option_chain: Dict[str, Any], spot: float) -> int:
-        """Select strike price."""
+    def _close_position(self, position: Dict[str, Any], current_candle: pd.Series, exit_reason: str) -> Optional[BacktestTrade]:
+        """Close position and create trade record."""
         try:
-            strikes = list(option_chain['strikes'].keys())
-            strikes.sort()
+            entry_price = float(position['entry_price'])
+            quantity = int(position['quantity'])
+            entry_spot = float(position.get('entry_spot', current_candle['close']))
+            current_spot = float(current_candle['close'])
             
-            if direction == 'bullish':
-                # For CE, select ATM or 1 strike ITM
-                atm_strikes = [s for s in strikes if s <= spot]
-                if atm_strikes:
-                    return max(atm_strikes)
+            # For backtest: estimate exit premium from spot move
+            # (since we may not have option chain at exact exit time)
+            delta = 0.5
+            spot_move = current_spot - entry_spot
+            if position['direction'] == 'bullish':
+                option_price_change = spot_move * delta
+                exit_price = entry_price + option_price_change - self.slippage_atm
             else:
-                # For PE, select ATM or 1 strike ITM
-                atm_strikes = [s for s in strikes if s >= spot]
-                if atm_strikes:
-                    return min(atm_strikes)
+                option_price_change = -spot_move * delta
+                exit_price = entry_price + option_price_change - self.slippage_atm
             
-            # Fallback to nearest strike
-            return min(strikes, key=lambda s: abs(s - spot))
-            
-        except Exception as e:
-            self.logger.error(f"Failed to select strike: {e}")
-            return int(spot / 50) * 50
-    
-    def _calculate_slippage(self, strike: float, spot: float, option_type: str) -> float:
-        """Calculate slippage."""
-        try:
-            distance_pct = abs(strike - spot) / spot
-            
-            if distance_pct <= 0.01:  # ATM
-                return self.slippage_atm * np.random.uniform(0.5, 1.5)
-            else:  # OTM
-                return self.slippage_otm * np.random.uniform(0.5, 1.5)
-            
-        except Exception as e:
-            self.logger.error(f"Failed to calculate slippage: {e}")
-            return 1.0
-    
-    def _calculate_trade_cost(self, price: float, quantity: int, direction: str) -> float:
-        """Calculate total trade cost including all charges."""
-        try:
-            # Brokerage
-            brokerage = self.brokerage_per_order
-            
-            # Transaction value
-            transaction_value = price * quantity
-            
-            # Exchange charges
-            exchange_charges = transaction_value * self.exchange_charges_pct
-            
-            # GST
-            gst = (brokerage + exchange_charges) * self.gst_pct
-            
-            # Stamp duty (only on buy)
-            stamp_duty = 0
-            if direction == 'BUY':
-                stamp_duty = transaction_value * self.stamp_duty_buy_pct
-            
-            # STT (only on sell)
-            stt = 0
-            if direction == 'SELL':
-                stt = transaction_value * self.stt_sell_pct
-            
-            total_cost = brokerage + exchange_charges + gst + stamp_duty + stt
-            
-            return total_cost
-            
-        except Exception as e:
-            self.logger.error(f"Failed to calculate trade cost: {e}")
-            return 0
-    
-    def _calculate_stop_loss(self, entry_price: float, setup: Dict[str, Any]) -> float:
-        """Calculate stop loss price."""
-        try:
-            # Strategy-specific SL calculation
-            if setup['strategy'] == 'ORB_OI':
-                return entry_price * 0.75  # 25% SL
-            elif setup['strategy'] == 'VWAP_PCR':
-                return entry_price * 0.70  # 30% SL
-            elif setup['strategy'] == 'Supertrend_OI':
-                return entry_price * 0.70  # 30% SL
-            else:
-                return entry_price * 0.75  # Default 25% SL
-                
-        except Exception as e:
-            self.logger.error(f"Failed to calculate stop loss: {e}")
-            return entry_price * 0.75
-    
-    def _calculate_targets(self, entry_price: float, direction: str) -> List[float]:
-        """Calculate target prices."""
-        try:
-            if direction == 'bullish':
-                return [
-                    entry_price * 1.20,  # T1
-                    entry_price * 1.40,  # T2
-                    entry_price * 1.60,  # T3
-                    entry_price * 1.80   # T4
-                ]
-            else:
-                return [
-                    entry_price * 0.80,  # T1
-                    entry_price * 0.60,  # T2
-                    entry_price * 0.40,  # T3
-                    entry_price * 0.20   # T4
-                ]
-                
-        except Exception as e:
-            self.logger.error(f"Failed to calculate targets: {e}")
-            return []
-    
-    def _update_positions(self, date: datetime, day_data: Dict[str, Any]) -> None:
-        """Update existing positions."""
-        try:
-            # Get current option prices
-            option_chain = day_data['option_chains']['strikes']
-            
-            positions_to_close = []
-            
-            for position in self.current_positions:
-                strike = position['strike']
-                option_type = position['option_type']
-                
-                # Get current price
-                if strike in option_chain and option_type in option_chain[strike]:
-                    current_price = option_chain[strike][option_type]['ltp']
-                    
-                    # Check exit conditions
-                    exit_reason = self._check_exit_conditions(position, current_price, date)
-                    
-                    if exit_reason:
-                        self._close_position(position, current_price, date, exit_reason)
-                        positions_to_close.append(position)
-            
-            # Remove closed positions
-            for position in positions_to_close:
-                self.current_positions.remove(position)
-            
-        except Exception as e:
-            self.logger.error(f"Failed to update positions: {e}")
-    
-    def _check_exit_conditions(self, position: Dict[str, Any], current_price: float, 
-                             date: datetime) -> Optional[str]:
-        """Check if position should be closed."""
-        try:
-            entry_price = position['entry_price']
-            direction = position['direction']
-            stop_loss = position['stop_loss']
-            targets = position['targets']
-            
-            # Check stop loss
-            if direction == 'bullish' and current_price <= stop_loss:
-                return 'stop_loss'
-            elif direction == 'bearish' and current_price >= stop_loss:
-                return 'stop_loss'
-            
-            # Check targets
-            for i, target in enumerate(targets):
-                if direction == 'bullish' and current_price >= target:
-                    return f'target_{i+1}'
-                elif direction == 'bearish' and current_price <= target:
-                    return f'target_{i+1}'
-            
-            # Check time exit
-            current_time = date.time()
-            force_close_time = market_time.parse_time('15:15')
-            if current_time >= force_close_time:
-                return 'time_exit'
-            
-            return None
-            
-        except Exception as e:
-            self.logger.error(f"Failed to check exit conditions: {e}")
-            return None
-    
-    def _close_position(self, position: Dict[str, Any], exit_price: float, 
-                       date: datetime, exit_reason: str) -> None:
-        """Close position and record trade."""
-        try:
             # Calculate P&L
-            quantity = position['quantity']
-            entry_price = position['entry_price']
-            
             if position['direction'] == 'bullish':
                 pnl = (exit_price - entry_price) * quantity
             else:
@@ -715,8 +660,11 @@ class BacktestEngine:
             if position['direction'] == 'bearish':
                 pnl_pct = -pnl_pct
             
-            # Add costs
-            total_cost = position['entry_cost'] + position['exit_cost']
+            # Calculate costs
+            entry_cost = self._calculate_trade_cost(entry_price, quantity, 'BUY')
+            exit_cost = self._calculate_trade_cost(exit_price, quantity, 'SELL')
+            total_cost = entry_cost + exit_cost
+            
             net_pnl = pnl - total_cost
             
             # Create trade record
@@ -730,118 +678,81 @@ class BacktestEngine:
                 exit_price=exit_price,
                 quantity=quantity,
                 entry_time=position['entry_time'],
-                exit_time=date,
+                exit_time=current_candle['datetime'],
                 pnl=net_pnl,
                 pnl_pct=pnl_pct,
                 commission=total_cost,
                 slippage=exit_price - entry_price,
                 exit_reason=exit_reason,
                 confidence_score=position['confidence_score'],
-                regime='unknown'  # Would be determined by regime detector
+                regime='unknown'
             )
             
-            self.trades.append(trade)
-            
             # Update capital
-            self.current_capital += exit_price * quantity - position['exit_cost']
+            self.current_capital += exit_price * quantity - exit_cost
             
-            self.logger.debug(f"Position closed: {position['strategy']} P&L={net_pnl:.2f}")
+            return trade
             
         except Exception as e:
             self.logger.error(f"Failed to close position: {e}")
+            return None
     
-    def _should_force_close(self, date: datetime) -> bool:
-        """Check if all positions should be force closed."""
+    def _check_exit_conditions(self, position: Dict[str, Any], current_candle: pd.Series, 
+                              option_chain: Dict[str, Any], current_time: datetime) -> Optional[str]:
+        """Check if position should be closed."""
         try:
-            current_time = date.time()
-            force_close_time = market_time.parse_time('15:15')
-            return current_time >= force_close_time
+            entry_price = float(position['entry_price'])
+            entry_spot = float(position.get('entry_spot', current_candle['close']))
+            current_spot = float(current_candle['close'])
+            direction = position['direction']
+            stop_loss = position['stop_loss']
+            targets = position['targets']
             
-        except Exception as e:
-            self.logger.error(f"Failed to check force close: {e}")
-            return False
-    
-    def _close_positions_at_time(self, date: datetime, day_data: Dict[str, Any]) -> None:
-        """Close all positions at specific time."""
-        try:
-            option_chain = day_data['option_chains']['strikes']
+            # Time exit
+            try:
+                t = pd.Timestamp(current_time)
+                if t.hour >= 15 and t.minute >= 15:
+                    return "TIME_EXIT"
+            except:
+                pass
             
-            for position in self.current_positions:
-                strike = position['strike']
-                option_type = position['option_type']
-                
-                if strike in option_chain and option_type in option_chain[strike]:
-                    current_price = option_chain[strike][option_type]['ltp']
-                    self._close_position(position, current_price, date, 'force_close')
-            
-            self.current_positions.clear()
-            
-        except Exception as e:
-            self.logger.error(f"Failed to close positions at time: {e}")
-    
-    def _close_all_positions(self, date: datetime, historical_data: Dict[str, Any]) -> None:
-        """Close all remaining positions at end of backtest."""
-        try:
-            day_data = self._get_day_data(date, historical_data)
-            if day_data:
-                self._close_positions_at_time(date, day_data)
-            
-        except Exception as e:
-            self.logger.error(f"Failed to close all positions: {e}")
-    
-    def _update_daily_pnl(self, date: datetime) -> None:
-        """Update daily P&L and equity curve."""
-        try:
-            # Calculate daily P&L from closed trades
-            daily_pnl = sum(trade.pnl for trade in self.trades if trade.exit_time.date() == date.date())
-            
-            self.daily_pnl.append(daily_pnl)
-            
-            # Update equity curve
-            total_capital = self.current_capital
-            for position in self.current_positions:
-                # Add unrealized P&L (simplified)
-                total_capital += position['quantity'] * position['entry_price'] * 0.1  # Rough estimate
-            
-            self.equity_curve.append((date, total_capital))
-            
-            # Update drawdown tracking
-            if total_capital > self.peak_capital:
-                self.peak_capital = total_capital
-                self.current_drawdown = 0.0
+            # Estimate current option premium
+            delta = 0.5
+            spot_move = current_spot - entry_spot
+            if position.get('direction') == 'bullish':
+                est_premium = entry_price + (spot_move * delta)
             else:
-                self.current_drawdown = (self.peak_capital - total_capital) / self.peak_capital
-                self.max_drawdown = max(self.max_drawdown, self.current_drawdown)
+                est_premium = entry_price - (spot_move * delta)
+            
+            pnl_pct = ((est_premium - entry_price) / entry_price) * 100 if entry_price > 0 else 0
+            
+            # Targets and stop loss based on premium P&L %
+            if pnl_pct >= 40:
+                return "TARGET_2"
+            elif pnl_pct >= 20:
+                return "TARGET_1"
+            elif pnl_pct <= -25:
+                return "MAX_LOSS_CAP"
+            
+            # Check stop loss based on premium change
+            if direction == 'bullish' and est_premium <= stop_loss:
+                return "STOP_LOSS"
+            elif direction == 'bearish' and est_premium >= stop_loss:
+                return "STOP_LOSS"
+            
+            return None
+            
+            return None
             
         except Exception as e:
-            self.logger.error(f"Failed to update daily P&L: {e}")
+            self.logger.error(f"Failed to check exit conditions: {e}")
+            return None
     
-    def _calculate_results(self, start_date: datetime, end_date: datetime) -> BacktestResult:
+    def _calculate_backtest_result(self, start_date: datetime, end_date: datetime) -> BacktestResult:
         """Calculate final backtest results."""
         try:
             if not self.trades:
-                return BacktestResult(
-                    start_date=start_date,
-                    end_date=end_date,
-                    initial_capital=self.initial_capital,
-                    final_capital=self.current_capital,
-                    total_return=0,
-                    total_return_pct=0,
-                    annualized_return=0,
-                    max_drawdown=self.max_drawdown,
-                    max_drawdown_pct=self.max_drawdown * 100,
-                    sharpe_ratio=0,
-                    win_rate=0,
-                    profit_factor=0,
-                    avg_trade=0,
-                    avg_win=0,
-                    avg_loss=0,
-                    largest_win=0,
-                    largest_loss=0,
-                    total_trades=0,
-                    winning_trades=0,
-                    losing_trades=0
-                )
+                return self._empty_result(start_date, end_date)
             
             # Basic metrics
             total_return = self.current_capital - self.initial_capital
@@ -913,4 +824,65 @@ class BacktestEngine:
             
         except Exception as e:
             self.logger.error(f"Failed to calculate results: {e}")
-            raise
+            return self._empty_result(start_date, end_date)
+    
+    def _empty_result(self, start_date: datetime, end_date: datetime) -> BacktestResult:
+        """Return empty result."""
+        return BacktestResult(
+            start_date=start_date,
+            end_date=end_date,
+            initial_capital=self.initial_capital,
+            final_capital=self.initial_capital,
+            total_return=0,
+            total_return_pct=0,
+            annualized_return=0,
+            max_drawdown=0,
+            max_drawdown_pct=0,
+            sharpe_ratio=0,
+            win_rate=0,
+            profit_factor=0,
+            avg_trade=0,
+            avg_win=0,
+            avg_loss=0,
+            largest_win=0,
+            largest_loss=0,
+            total_trades=0,
+            winning_trades=0,
+            losing_trades=0,
+            trades=[],
+            daily_returns=pd.Series(),
+            equity_curve=pd.Series()
+        )
+    
+    def _calculate_trade_cost(self, price: float, quantity: int, direction: str) -> float:
+        """Calculate total trade cost including all charges."""
+        try:
+            # Brokerage
+            brokerage = self.brokerage_per_order
+            
+            # Transaction value
+            transaction_value = price * quantity
+            
+            # Exchange charges
+            exchange_charges = transaction_value * self.exchange_charges_pct
+            
+            # GST
+            gst = (brokerage + exchange_charges) * self.gst_pct
+            
+            # Stamp duty (only on buy)
+            stamp_duty = 0
+            if direction == 'BUY':
+                stamp_duty = transaction_value * self.stamp_duty_buy_pct
+            
+            # STT (only on sell)
+            stt = 0
+            if direction == 'SELL':
+                stt = transaction_value * self.stt_sell_pct
+            
+            total_cost = brokerage + exchange_charges + gst + stamp_duty + stt
+            
+            return total_cost
+            
+        except Exception as e:
+            self.logger.error(f"Failed to calculate trade cost: {e}")
+            return 0

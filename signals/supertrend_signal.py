@@ -63,6 +63,10 @@ class SupertrendFlipSignal(BaseSignalGenerator):
         try:
             current_time = datetime.now()
             
+            # Session validation - block signals outside market hours
+            if not self._validate_session(current_time, 'supertrend_flip'):
+                return None
+            
             # Get Supertrend data
             supertrend_data = self._analyze_supertrend(candle_data)
             if not supertrend_data['valid']:

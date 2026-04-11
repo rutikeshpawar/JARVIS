@@ -1,0 +1,308 @@
+{
+  "audit_timestamp": "2026-04-10T22:30:00",
+  "audit_summary": {
+    "total_files_analyzed": 65,
+    "data_files_found": {
+      "csv": 53,
+      "parquet": 12,
+      "json": 2,
+      "txt": 1
+    },
+    "critical_issues_found": 3,
+    "data_integrity_status": "CRITICAL_FAILURE"
+  },
+  "critical_alerts": [
+    "FUTURE/SYNTHETIC DATA DETECTED - Multiple files contain 2026 dates",
+    "MIXED REAL/FAKE DATA - Same dataset contains both real and fake data",
+    "VIX DATA CORRUPTION - Unrealistic values and impossible OHLC relationships"
+  ],
+  "detailed_analysis": {
+    "data/nifty_data/nifty_spot/nifty_spot_2024-03.csv": {
+      "status": "FAKE",
+      "file_size_mb": 0.002,
+      "row_count": 25,
+      "date_range": "2026-03-11 to 2026-04-06",
+      "issue": "CONTAINS FUTURE DATES - TODAY IS 2026-04-10",
+      "quality": "UNUSABLE",
+      "sample_data": [
+        {"date": "2026-03-11", "open": 22318.84, "high": 22610.53, "low": 21975.10, "close": 22297.54, "volume": 199470},
+        {"date": "2026-03-12", "open": 22147.79, "high": 22405.34, "low": 21855.97, "close": 22137.18, "volume": 130596}
+      ],
+      "ohlc_quality": {
+        "impossible_close_high": 0,
+        "impossible_close_low": 0,
+        "impossible_low_high": 0,
+        "total_rows_checked": 25
+      }
+    },
+    "data/nifty_data/vix_data/vix_2024-03.csv": {
+      "status": "FAKE",
+      "file_size_mb": 0.001,
+      "row_count": 25,
+      "date_range": "2026-03-11 to 2026-04-06",
+      "issue": "CONTAINS FUTURE DATES + UNREALISTIC VIX VALUES",
+      "quality": "UNUSABLE",
+      "sample_data": [
+        {"date": "2026-03-11", "open": 16.40, "high": 17.90, "low": 12.13, "close": 18.82, "volume": 7334},
+        {"date": "2026-03-12", "open": 12.45, "high": 13.83, "low": 15.47, "close": 13.55, "volume": 4070}
+      ],
+      "ohlc_quality": {
+        "impossible_close_high": 1,
+        "impossible_close_low": 0,
+        "impossible_low_high": 3,
+        "total_rows_checked": 25
+      }
+    },
+    "data/nifty_data/nifty_options/nifty_options_2024-03.csv": {
+      "status": "FAKE",
+      "file_size_mb": 0.015,
+      "row_count": 232,
+      "date_range": "2026-03-11 to 2026-04-06",
+      "issue": "CONTAINS FUTURE DATES",
+      "quality": "UNUSABLE",
+      "options_analysis": {
+        "unique_symbols": 50,
+        "strike_analysis": {
+          "min_strike": 21950,
+          "max_strike": 22500,
+          "unique_strikes": 12,
+          "strike_interval": 50
+        },
+        "option_type_analysis": {
+          "CE": 116,
+          "PE": 116
+        }
+      }
+    },
+    "data/nifty_data/nifty_spot/2024/9/nifty_spot30_09_2024.csv": {
+      "status": "REAL",
+      "file_size_mb": 0.018,
+      "row_count": 377,
+      "date_range": "2024-09-30",
+      "data_frequency": "1-minute",
+      "quality": "CLEAN",
+      "sample_data": [
+        {"date": "2024-09-30", "time": "09:15:00", "symbol": "NIFTY", "open": 26061.3, "high": 26134.7, "low": 26045.1, "close": 26097.9},
+        {"date": "2024-09-30", "time": "09:16:00", "symbol": "NIFTY", "open": 26096.5, "high": 26096.75, "low": 26081.85, "close": 26083.5}
+      ],
+      "ohlc_quality": {
+        "impossible_close_high": 0,
+        "impossible_close_low": 0,
+        "impossible_low_high": 0,
+        "total_rows_checked": 377
+      }
+    },
+    "data/nifty_data/nifty_spot/2022/9/nifty_spot30_09_2022.csv": {
+      "status": "REAL",
+      "file_size_mb": 0.018,
+      "row_count": 377,
+      "date_range": "2022-09-30",
+      "data_frequency": "1-minute",
+      "quality": "CLEAN",
+      "sample_data": [
+        {"date": "2022-09-30", "time": "09:15:00", "symbol": "NIFTY", "open": 16798.05, "high": 16836.15, "low": 16796.25, "close": 16801.3},
+        {"date": "2022-09-30", "time": "09:16:00", "symbol": "NIFTY", "open": 16797.2, "high": 16797.2, "low": 16763.25, "close": 16778.25}
+      ],
+      "ohlc_quality": {
+        "impossible_close_high": 0,
+        "impossible_close_low": 0,
+        "impossible_low_high": 0,
+        "total_rows_checked": 377
+      }
+    },
+    "data/nifty_data/nifty_spot/2020/9/nifty_spot30_09_2020.csv": {
+      "status": "REAL",
+      "file_size_mb": 0.018,
+      "row_count": 377,
+      "date_range": "2020-09-30",
+      "data_frequency": "1-minute",
+      "quality": "CLEAN",
+      "sample_data": [
+        {"date": "2020-09-30", "time": "09:15:00", "symbol": "NIFTY", "open": 11244.45, "high": 11249.5, "low": 11205.9, "close": 11217.5},
+        {"date": "2020-09-30", "time": "09:16:00", "symbol": "NIFTY", "open": 11216.2, "high": 11216.2, "low": 11199.7, "close": 11209.2}
+      ],
+      "ohlc_quality": {
+        "impossible_close_high": 0,
+        "impossible_close_low": 0,
+        "impossible_low_high": 0,
+        "total_rows_checked": 377
+      }
+    },
+    "data/spot/nifty_1min.parquet": {
+      "status": "UNKNOWN",
+      "file_size_mb": 0.007,
+      "file_type": "parquet",
+      "issue": "BINARY FILE - NEEDS PYTHON TO ANALYZE",
+      "quality": "UNKNOWN"
+    },
+    "data/vix/vix.parquet": {
+      "status": "UNKNOWN",
+      "file_size_mb": 0.007,
+      "file_type": "parquet",
+      "issue": "BINARY FILE - NEEDS PYTHON TO ANALYZE",
+      "quality": "UNKNOWN"
+    },
+    "data/options/2024-03-01/*.parquet": {
+      "status": "UNKNOWN",
+      "file_count": 10,
+      "file_type": "parquet",
+      "strikes_available": [21900, 22000, 22100, 22200, 22300],
+      "issue": "BINARY FILES - NEEDS PYTHON TO ANALYZE",
+      "quality": "UNKNOWN"
+    }
+  },
+  "coverage_assessment": {
+    "backtesting_requirements_2021_2024": {
+      "nifty_spot_1min_5min": {
+        "have": "PARTIAL",
+        "coverage": "2020, 2022, 2024 (limited days)",
+        "quality": "REAL but incomplete",
+        "usable": false
+      },
+      "nifty_options_1min_with_oi": {
+        "have": "MISSING",
+        "coverage": "None verified",
+        "quality": "UNKNOWN",
+        "usable": false
+      },
+      "nifty_futures_with_oi": {
+        "have": "MISSING",
+        "coverage": "None found",
+        "quality": "N/A",
+        "usable": false
+      },
+      "india_vix_daily": {
+        "have": "FAKE",
+        "coverage": "2026 fake data",
+        "quality": "CORRUPT",
+        "usable": false
+      },
+      "fii_dii_daily": {
+        "have": "MISSING",
+        "coverage": "None found",
+        "quality": "N/A",
+        "usable": false
+      },
+      "option_chain_snapshots": {
+        "have": "UNKNOWN",
+        "coverage": "Parquet files exist but unverified",
+        "quality": "UNKNOWN",
+        "usable": false
+      }
+    }
+  },
+  "verdict_table": [
+    {
+      "file_path": "data/nifty_data/nifty_spot/nifty_spot_2024-03.csv",
+      "status": "FAKE",
+      "rows": 25,
+      "date_range": "2026-03-11 to 2026-04-06",
+      "quality": "UNUSABLE",
+      "usable": "NO",
+      "issues": "FUTURE_DATES"
+    },
+    {
+      "file_path": "data/nifty_data/vix_data/vix_2024-03.csv",
+      "status": "FAKE",
+      "rows": 25,
+      "date_range": "2026-03-11 to 2026-04-06",
+      "quality": "UNUSABLE",
+      "usable": "NO",
+      "issues": "FUTURE_DATES,OHLC_ERRORS"
+    },
+    {
+      "file_path": "data/nifty_data/nifty_options/nifty_options_2024-03.csv",
+      "status": "FAKE",
+      "rows": 232,
+      "date_range": "2026-03-11 to 2026-04-06",
+      "quality": "UNUSABLE",
+      "usable": "NO",
+      "issues": "FUTURE_DATES"
+    },
+    {
+      "file_path": "data/nifty_data/nifty_spot/2024/9/*.csv",
+      "status": "REAL",
+      "rows": 377,
+      "date_range": "2024-09-30",
+      "quality": "CLEAN",
+      "usable": "YES",
+      "issues": "None"
+    },
+    {
+      "file_path": "data/nifty_data/nifty_spot/2022/9/*.csv",
+      "status": "REAL",
+      "rows": 377,
+      "date_range": "2022-09-30",
+      "quality": "CLEAN",
+      "usable": "YES",
+      "issues": "None"
+    },
+    {
+      "file_path": "data/nifty_data/nifty_spot/2020/9/*.csv",
+      "status": "REAL",
+      "rows": 377,
+      "date_range": "2020-09-30",
+      "quality": "CLEAN",
+      "usable": "YES",
+      "issues": "None"
+    },
+    {
+      "file_path": "data/spot/nifty_1min.parquet",
+      "status": "UNKNOWN",
+      "rows": "N/A",
+      "date_range": "N/A",
+      "quality": "UNKNOWN",
+      "usable": "NO",
+      "issues": "BINARY_FILE"
+    },
+    {
+      "file_path": "data/vix/vix.parquet",
+      "status": "UNKNOWN",
+      "rows": "N/A",
+      "date_range": "N/A",
+      "quality": "UNKNOWN",
+      "usable": "NO",
+      "issues": "BINARY_FILE"
+    }
+  ],
+  "recommendations": {
+    "safe_to_use": [
+      "data/nifty_data/nifty_spot/2024/9/*.csv - Real 1-minute data",
+      "data/nifty_data/nifty_spot/2022/9/*.csv - Real 1-minute data",
+      "data/nifty_data/nifty_spot/2020/9/*.csv - Real 1-minute data"
+    ],
+    "fake_generated": [
+      "data/nifty_data/nifty_spot/nifty_spot_2024-03.csv - FAKE future data",
+      "data/nifty_data/vix_data/vix_2024-03.csv - FAKE future data",
+      "data/nifty_data/nifty_options/nifty_options_2024-03.csv - FAKE future data"
+    ],
+    "data_gaps": [
+      "Missing comprehensive options data for 2021-2024",
+      "Limited VIX data coverage - existing is fake",
+      "No FII/DII data found",
+      "Missing option chain snapshots with change_in_OI",
+      "Incomplete spot data coverage (only few days in 2020, 2022, 2024)",
+      "No continuous daily data for backtesting"
+    ],
+    "recommended_sources": [
+      "NSE Bhavcopy archives for daily data",
+      "Upstox historical API for intraday data",
+      "Yahoo Finance for VIX data",
+      "AngelOne historical data for options",
+      "NSE India website for historical index data"
+    ],
+    "immediate_actions": [
+      "DELETE all files with 2026 dates immediately",
+      "DO NOT use any aggregated files (nifty_spot_2024-03.csv, etc.)",
+      "VERIFY parquet files before use",
+      "DOWNLOAD fresh historical data from reliable sources",
+      "IMPLEMENT data validation checks in pipeline"
+    ]
+  },
+  "risk_assessment": {
+    "overall_risk_level": "CRITICAL",
+    "real_money_trading_safety": "DANGEROUS",
+    "backtest_reliability": "ZERO",
+    "recommendation": "STOP ALL TRADING UNTIL DATA IS FIXED"
+  }
+}

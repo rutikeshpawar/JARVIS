@@ -1,0 +1,6 @@
+2026-04-11 10:15:54 | ERROR    | backtesting.backtest_engine:run_backtest:621 | Backtest failed: unhashable type: 'Series'
+2026-04-11 10:16:08 | ERROR    | backtesting.backtest_engine:run_backtest:625 | Backtest failed: float() argument must be a string or a real number, not 'Series'
+2026-04-11 10:16:24 | ERROR    | backtesting.backtest_engine:run_backtest:625 | Backtest failed: float() argument must be a string or a real number, not 'Series'
+2026-04-11 10:21:50 | ERROR    | backtesting.backtest_engine:run_backtest:625 | Backtest failed: float() argument must be a string or a real number, not 'Series'
+2026-04-11 10:22:09 | ERROR    | backtesting.backtest_engine:run_backtest:625 | Backtest failed: float() argument must be a string or a real number, not 'Series'
+2026-04-11 10:22:29 | ERROR    | backtesting.backtest_engine:run_backtest:625 | Backtest failed: float() argument must be a string or a real number, not 'Series'

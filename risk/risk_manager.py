@@ -139,7 +139,7 @@ class RiskManager:
                 return base_size  # Can't calculate risk, use base size
             
             # Calculate risk amount
-            risk_per_lot = abs(entry_price - stop_loss_price) * 75  # Nifty lot size
+            risk_per_lot = abs(entry_price - stop_loss_price) * 65  # Nifty lot size
             max_risk_amount = self.initial_capital * self.max_risk_per_trade
             
             # Calculate max lots based on risk
@@ -212,7 +212,7 @@ class RiskManager:
             stop_loss_price = setup.get('stop_loss_price', 0)
             
             if entry_price > 0 and stop_loss_price > 0:
-                risk_per_lot = abs(entry_price - stop_loss_price) * 75
+                risk_per_lot = abs(entry_price - stop_loss_price) * 65
                 total_risk = risk_per_lot * lots
                 max_risk = self.initial_capital * self.max_risk_per_trade
                 
@@ -257,7 +257,7 @@ class RiskManager:
                 current_price=setup.get('entry_price', 0),
                 unrealized_pnl=0.0,
                 unrealized_pct=0.0,
-                risk_amount=abs(setup.get('entry_price', 0) - setup.get('stop_loss_price', 0)) * 75,
+                risk_amount=abs(setup.get('entry_price', 0) - setup.get('stop_loss_price', 0)) * 65,
                 risk_pct=0.0,
                 time_in_position=0,
                 stop_loss_hit=False,
@@ -288,19 +288,19 @@ class RiskManager:
             position.current_price = current_price
             
             # Calculate unrealized P&L
-            position.unrealized_pnl = (current_price - position.entry_price) * 75
+            position.unrealized_pnl = (current_price - position.entry_price) * 65
             position.unrealized_pct = ((current_price - position.entry_price) / position.entry_price) * 100
             
             # Update risk percentage
             if position.entry_price > 0:
-                position.risk_pct = (position.risk_amount / (position.entry_price * 75)) * 100
+                position.risk_pct = (position.risk_amount / (position.entry_price * 65)) * 100
             
             # Update max adverse excursion
             if position.unrealized_pct < position.max_adverse_excursion:
                 position.max_adverse_excursion = position.unrealized_pct
             
             # Check stop loss
-            sl_price = position.entry_price - (position.risk_amount / 75)
+            sl_price = position.entry_price - (position.risk_amount / 65)
             if current_price <= sl_price:
                 position.stop_loss_hit = True
             
@@ -330,7 +330,7 @@ class RiskManager:
             position = self.position_risks[position_id]
             
             # Calculate realized P&L
-            realized_pnl = (exit_price - position.entry_price) * 75
+            realized_pnl = (exit_price - position.entry_price) * 65
             realized_pct = ((exit_price - position.entry_price) / position.entry_price) * 100
             
             # Update daily/weekly P&L
@@ -437,7 +437,7 @@ class RiskManager:
                 current_drawdown = abs(self.daily_pnl)
             
             # Calculate total exposure
-            total_exposure = sum(pos.current_price * 75 for pos in self.position_risks.values())
+            total_exposure = sum(pos.current_price * 65 for pos in self.position_risks.values())
             
             # Calculate margin used (simplified)
             margin_used = total_exposure * (1 + self.margin_buffer_pct)

@@ -11,6 +11,7 @@ from typing import Optional, Dict, Any
 from abc import ABC, abstractmethod
 
 from utils.logger import get_logger
+from utils.time_utils import market_time
 
 logger = get_logger(__name__)
 
@@ -202,6 +203,22 @@ class BaseSignalGenerator(ABC):
         """Reset signal generator state (for testing/backtesting)."""
         # Override in subclasses if needed
         pass
+    
+    def _validate_session(self, timestamp: datetime, strategy_name: str) -> bool:
+        """Block signals outside market hours. No exceptions."""
+        if not market_time.is_trading_allowed(timestamp):
+            return False
+        windows = {
+            'orb_breakout':    ('09:20', '10:30'),
+            'vwap_bounce':     ('10:30', '14:30'),
+            'supertrend_flip': ('09:30', '14:30'),
+            'oi_direction':    ('09:20', '14:30'),
+            'pcr_support':     ('09:20', '14:30'),
+        }
+        window = windows.get(strategy_name)
+        if window:
+            return market_time.is_strategy_window_active(strategy_name, timestamp)
+        return True
 
 
 class SignalManager:

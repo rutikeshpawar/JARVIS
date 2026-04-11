@@ -1,0 +1,4 @@
+Traceback (most recent call last):
+  File "E:\JARVIS\jarvis-omega-v2\main.py", line 309, in main
+    from backend.database.db_engine import db_ready_message, init_backtest_sessions
+ModuleNotFoundError: No module named 'backend.database'

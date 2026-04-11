@@ -61,6 +61,10 @@ class VWAPBounceSignal(BaseSignalGenerator):
         try:
             current_time = datetime.now()
             
+            # Session validation - block signals outside market hours
+            if not self._validate_session(current_time, 'vwap_bounce'):
+                return None
+            
             # Check if we're in VWAP window
             if not self._is_in_vwap_window(current_time):
                 return None

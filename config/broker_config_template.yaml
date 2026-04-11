@@ -1,0 +1,37 @@
+# JARVIS Nifty 50 Options AI - Broker Configuration Template
+# Copy this file to broker_config.yaml and fill in your actual API credentials
+
+# ===== ANGELONE BROKER CONFIGURATION =====
+angelone:
+  api_key: "YOUR_ANGELONE_API_KEY"
+  client_id: "YOUR_CLIENT_ID"
+  password: "YOUR_PASSWORD"
+  totp_secret: "YOUR_TOTP_SECRET"
+  rate_limit_per_second: 3
+  timeout_seconds: 30
+  max_retries: 3
+
+# ===== UPSTOX BROKER CONFIGURATION =====
+upstox:
+  api_key: "YOUR_UPSTOX_API_KEY"
+  access_token: "YOUR_ACCESS_TOKEN"
+  api_secret: "YOUR_API_SECRET"
+  rate_limit_per_second: 5
+  timeout_seconds: 30
+  max_retries: 3
+
+# ===== INSTRUCTIONS =====
+# 1. Copy this template to broker_config.yaml
+# 2. Replace placeholder values with your actual API credentials
+# 3. Save the file
+# 4. Restart JARVIS system
+
+# ===== SECURITY NOTES =====
+# - Never share API credentials in public repositories
+# - Use environment variables for sensitive data in production
+# - Enable two-factor authentication where possible
+# - Monitor API usage and set appropriate rate limits
+
+# ===== TESTING =====
+# For paper trading, you can use sample data without real API keys
+# For live trading, ensure all credentials are correct and test with small positions first

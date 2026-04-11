@@ -1,0 +1,80 @@
+{
+  "timestamp": "2026-04-10T22:27:45.841361",
+  "spot_data": {
+    "status": "VERIFIED_CLEAN",
+    "total_days": 1203,
+    "year_breakdown": {
+      "2020": 252,
+      "2021": 248,
+      "2022": 248,
+      "2023": 246,
+      "2024": 209
+    },
+    "frequency": "1-minute",
+    "columns": [
+      "date",
+      "time",
+      "symbol",
+      "open",
+      "high",
+      "low",
+      "close"
+    ],
+    "can_backtest_with": true
+  },
+  "options_data": {
+    "status": "HAS_OI_VERIFIED",
+    "total_days": 1203,
+    "has_oi": true,
+    "has_volume": true,
+    "has_ce_and_pe": true,
+    "can_backtest_options_strategies": true
+  },
+  "vix_data": {
+    "status": "DOWNLOADED",
+    "source": "yahoo_finance",
+    "total_days": 973,
+    "date_range": "2021-01-04 to 2024-12-30",
+    "quality": "CLEAN"
+  },
+  "parquet_files": {
+    "total": 12,
+    "real": 12,
+    "fake": 0,
+    "details": "All 12 parquet files verified as REAL 2024 data"
+  },
+  "strategy_readiness": {
+    "ORB_OI": {
+      "ready": false,
+      "needs": [
+        "Option chain OI at 9:15-10:30"
+      ],
+      "has": [
+        "1-minute spot data",
+        "Options data with OI"
+      ]
+    },
+    "VWAP_PCR": {
+      "ready": false,
+      "needs": [
+        "Volume data for PCR calculation"
+      ],
+      "has": [
+        "Spot data",
+        "Options data"
+      ]
+    },
+    "Supertrend_OI": {
+      "ready": false,
+      "needs": [
+        "OI walls identification"
+      ],
+      "has": [
+        "Spot data",
+        "Options data with OI"
+      ]
+    }
+  },
+  "overall_backtest_ready": false,
+  "next_action": "Integrate DataValidator into all data loading classes and set up continuous validation pipeline"
+}

@@ -11,6 +11,7 @@ from typing import Optional, Dict, Any, List
 from strategies.base_strategy import BaseStrategy, TradeSetup
 from utils.logger import get_logger
 from utils.time_utils import market_time
+from indicators.options_data import calculate_option_premium
 
 logger = get_logger(__name__)
 
@@ -165,16 +166,23 @@ class ORBOIStrategy(BaseStrategy):
                     # For bearish, SL is above OR high
                     sl_spot = orb_high
                 
-                # Convert spot SL to option price (approximate)
-                # This is a simplified calculation - in practice would use Greeks
+                # Convert spot SL to option price using Black-Scholes
                 entry_price = setup.entry_price
-                spot_move_pct = abs(sl_spot - spot) / spot
                 
-                # Apply similar percentage move to option
-                if setup.direction == 'bullish':
-                    sl_option = entry_price * (1 - spot_move_pct)
-                else:
-                    sl_option = entry_price * (1 + spot_move_pct)
+                # Get expiry days and VIX for Black-Scholes
+                days_to_expiry = 3  # Default to weekly expiry
+                current_vix = self.data_manager.get_india_vix()
+                
+                # Calculate option premium at SL spot level
+                sl_premium = calculate_option_premium(
+                    spot=sl_spot,
+                    strike=setup.strike,
+                    expiry_days=days_to_expiry,
+                    vix=current_vix,
+                    option_type=setup.option_type
+                )
+                
+                sl_option = sl_premium
                 
                 # Apply maximum SL percentage
                 max_sl_pct = sl_config.get('max_sl_pct', 25)

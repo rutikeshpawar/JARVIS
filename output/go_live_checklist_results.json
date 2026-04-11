@@ -1,0 +1,106 @@
+{
+  "timestamp": "2026-04-09T02:16:00.943721",
+  "overall_pass_rate": 84.62,
+  "total_checks": 13,
+  "total_passed": 11,
+  "ready_for_live": false,
+  "categories": [
+    {
+      "category": "Data Integrity",
+      "passed": 3,
+      "total": 4,
+      "status": "FAIL",
+      "checks": [
+        {
+          "check": "Nifty 1-min data",
+          "status": "PASS",
+          "details": "Loaded 92,462 bars for 2024"
+        },
+        {
+          "check": "VIX data",
+          "status": "PASS",
+          "details": "Loaded 1113 VIX records"
+        },
+        {
+          "check": "Bhavcopy data",
+          "status": "FAIL",
+          "details": "Error checking bhavcopy: name 'bhavav_files' is not defined"
+        },
+        {
+          "check": "NSE Holiday Calendar",
+          "status": "PASS",
+          "details": "Loaded 61 holidays"
+        }
+      ]
+    },
+    {
+      "category": "Code Integrity",
+      "passed": 5,
+      "total": 5,
+      "status": "PASS",
+      "checks": [
+        {
+          "check": "Dynamic Lot Size",
+          "status": "PASS",
+          "details": "2022: 25, 2024: 25"
+        },
+        {
+          "check": "Dynamic Expiry Day",
+          "status": "PASS",
+          "details": "2022: 3, 2024: 3"
+        },
+        {
+          "check": "Dynamic STT Rate",
+          "status": "PASS",
+          "details": "2022: 0.062%, 2024: 0.062%"
+        },
+        {
+          "check": "Cost Calculations",
+          "status": "PASS",
+          "details": "Cost: Rs260.59, Lot: 25"
+        },
+        {
+          "check": "jarvis_evaluate",
+          "status": "PASS",
+          "details": "Signal: BUY_CE, Setup: DEFAULT"
+        }
+      ]
+    },
+    {
+      "category": "Backtest Results",
+      "passed": 1,
+      "total": 1,
+      "status": "PASS",
+      "checks": [
+        {
+          "check": "Backtest Results (backtest_2024_simple.csv)",
+          "status": "PASS",
+          "details": "Found 246 trades"
+        }
+      ]
+    },
+    {
+      "category": "Risk Controls",
+      "passed": 2,
+      "total": 3,
+      "status": "FAIL",
+      "checks": [
+        {
+          "check": "Daily Limits",
+          "status": "PASS",
+          "details": "Max loss: Rs600.0, Max trades: 2"
+        },
+        {
+          "check": "Confidence Scorer",
+          "status": "FAIL",
+          "details": "Error: 'MockDM' object has no attribute 'get_candles'"
+        },
+        {
+          "check": "TrailManager",
+          "status": "PASS",
+          "details": "Initialized and updated: HOLD"
+        }
+      ]
+    }
+  ]
+}

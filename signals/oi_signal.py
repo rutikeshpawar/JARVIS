@@ -61,6 +61,10 @@ class OIDirectionSignal(BaseSignalGenerator):
         try:
             current_time = datetime.now()
             
+            # Session validation - block signals outside market hours
+            if not self._validate_session(current_time, 'oi_direction'):
+                return None
+            
             # Calculate OI change ratio
             oi_analysis = calculate_oi_change_ratio(option_chain)
             

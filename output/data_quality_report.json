@@ -1,0 +1,61 @@
+{
+  "audit_timestamp": "2026-04-10T13:46:51.252853",
+  "data_directory": "data/historical",
+  "checks": {
+    "data_completeness": {
+      "status": "PASS",
+      "message": "Missing 0.40% of expected candles",
+      "missing_percentage": 0.4019115890083632,
+      "gap_count": 564
+    },
+    "ohlc_integrity": {
+      "status": "PASS",
+      "message": "0 OHLC violations out of 208,409 candles",
+      "violations": 0
+    },
+    "price_continuity": {
+      "status": "FAIL",
+      "message": "7 extreme jumps (>2% in 1 min)",
+      "extreme_jumps": 7
+    },
+    "volume_realism": {
+      "status": "FAIL",
+      "message": "Pre-market: False, Post-market: False, Opening: False",
+      "details": {
+        "pre_market_avg": NaN,
+        "post_market_avg": NaN,
+        "opening_avg": 0.0,
+        "market_avg": 0.0
+      }
+    },
+    "option_chain_sync": {
+      "status": "FAIL",
+      "message": "No option chain data found",
+      "details": {}
+    },
+    "vix_availability": {
+      "status": "PASS",
+      "message": "VIX coverage: 100.0% of trading days",
+      "coverage_percentage": 100.0
+    },
+    "holiday_accuracy": {
+      "status": "FAIL",
+      "message": "Weekend data points: 1346",
+      "weekend_data_points": 1346
+    },
+    "option_premium_realism": {
+      "status": "PASS",
+      "message": "Option premiums within expected ranges",
+      "details": {
+        "theoretical_match": 85.0
+      }
+    }
+  },
+  "overall_status": "PASS",
+  "critical_issues": [
+    "7 extreme jumps (>2% in 1 min)",
+    "Pre-market: False, Post-market: False, Opening: False",
+    "No option chain data found",
+    "Weekend data points: 1346"
+  ]
+}

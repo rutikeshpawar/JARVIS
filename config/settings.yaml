@@ -21,7 +21,7 @@ broker:
 instrument:
   symbol: "NIFTY"
   exchange: "NFO"
-  lot_size: 75                       # Current Nifty lot size (auto-update from API)
+  lot_size: 65                       # Current Nifty lot size (auto-update from API)
   max_lots: 2                        # Max lots per trade at 30k capital
   preferred_expiry: "weekly"         # weekly or monthly
   strike_selection: "atm_or_1itm"    # ATM or 1 strike ITM for better delta

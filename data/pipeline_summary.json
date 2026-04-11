@@ -1,0 +1,12 @@
+{
+  "start_time": "2026-04-10 21:15:24.039986",
+  "success": false,
+  "steps_completed": [],
+  "errors": [
+    "Failed to download instrument master",
+    "Failed to download spot data"
+  ],
+  "data_summary": {},
+  "end_time": "2026-04-10 21:16:03.815801",
+  "duration": "0:00:39.775815"
+}

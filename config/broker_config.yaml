@@ -1,41 +1,37 @@
-# AngelOne SmartAPI Configuration
+# JARVIS Nifty 50 Options AI - Broker Configuration Template
+# Copy this file to broker_config.yaml and fill in your actual API credentials
+
+# ===== ANGELONE BROKER CONFIGURATION =====
 angelone:
-  api_key: "${ANGELONE_API_KEY}"
-  client_id: "${ANGELONE_CLIENT_ID}"
-  password: "${ANGELONE_PASSWORD}"
-  totp_secret: "${ANGELONE_TOTP_SECRET}"
-  base_url: "https://apiconnect.angelbroking.com"
-  timeout_seconds: 30
+  api_key: ${ANGEL_API_KEY}
+  client_id: ${ANGEL_CLIENT_ID}
+  password: ${ANGEL_PASSWORD}
+  totp_secret: ${ANGEL_TOTP_SECRET}
   rate_limit_per_second: 3
+  timeout_seconds: 30
+  max_retries: 3
 
-# Upstox API Configuration  
+# ===== UPSTOX BROKER CONFIGURATION =====
 upstox:
-  api_key: "${UPSTOX_API_KEY}"
-  api_secret: "${UPSTOX_API_SECRET}"
-  redirect_uri: "http://localhost:8888/callback"
-  access_token: "${UPSTOX_ACCESS_TOKEN}"
-  refresh_token: "${UPSTOX_REFRESH_TOKEN}"
-  base_url: "https://api.upstox.com/v2"
+  api_key: ${UPSTOX_API_KEY}
+  access_token: ${UPSTOX_ACCESS_TOKEN}
+  api_secret: ${UPSTOX_API_SECRET}
+  rate_limit_per_second: 5
   timeout_seconds: 30
-  rate_limit_per_second: 3
+  max_retries: 3
 
-# Instrument Tokens (NSE format)
-instruments:
-  nifty:
-    angelone_token: "99926000"
-    upstox_token: "NSE_INDEX|Nifty 50"
-    symbol: "NIFTY"
-    exchange: "NFO"
-    lot_size: 75
-  banknifty:
-    angelone_token: "99926017"
-    upstox_token: "NSE_INDEX|Nifty Bank"
-    symbol: "BANKNIFTY"
-    exchange: "NFO"
-    lot_size: 15
-  finnifty:
-    angelone_token: "99926037"
-    upstox_token: "NSE_INDEX|Nifty Fin Service"
-    symbol: "FINNIFTY"
-    exchange: "NFO"
-    lot_size: 40
+# ===== INSTRUCTIONS =====
+# 1. Copy this template to broker_config.yaml
+# 2. Replace placeholder values with your actual API credentials
+# 3. Save the file
+# 4. Restart JARVIS system
+
+# ===== SECURITY NOTES =====
+# - Never share API credentials in public repositories
+# - Use environment variables for sensitive data in production
+# - Enable two-factor authentication where possible
+# - Monitor API usage and set appropriate rate limits
+
+# ===== TESTING =====
+# For paper trading, you can use sample data without real API keys
+# For live trading, ensure all credentials are correct and test with small positions first

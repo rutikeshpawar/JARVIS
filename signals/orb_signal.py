@@ -62,6 +62,10 @@ class ORBSignal(BaseSignalGenerator):
         try:
             current_time = datetime.now()
             
+            # Session validation - block signals outside market hours
+            if not self._validate_session(current_time, 'orb_breakout'):
+                return None
+            
             # Check if we're in ORB window
             if not self._is_in_orb_window(current_time):
                 return None
