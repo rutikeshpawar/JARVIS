@@ -431,9 +431,18 @@ def calculate_option_premium(
 
     return max(round(float(premium), 2), intrinsic)
 
-def get_atm_strike(spot: float, lot_size: int = 65) -> int:
-    """Get ATM strike. Always dynamic, never hardcoded."""
-    return int(round(spot / 50) * 50)
+def get_atm_strike(spot: float) -> int:
+    return int(round(float(spot) / 50) * 50)
+
+def days_to_next_expiry(current_date) -> int:
+    # Nifty expiry = every Tuesday
+    from datetime import date, timedelta
+    d = current_date if isinstance(current_date, date) else current_date.date()
+    days_ahead = 1 - d.weekday()  # Tuesday=1
+    if days_ahead <= 0:
+        days_ahead += 7
+    expiry = d + timedelta(days=days_ahead)
+    return max((expiry - d).days, 1)
 
 def analyze_oi_distribution(option_chain: Dict[str, Any]) -> Dict[str, Any]:
     """Analyze OI distribution across strikes."""

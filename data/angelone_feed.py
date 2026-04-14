@@ -5,10 +5,10 @@ Enhanced with comprehensive error handling, TOTP support, and WebSocket function
 """
 from __future__ import annotations
 
-import time
+import time as time_module
 import threading
 import re
-from datetime import datetime, time
+from datetime import datetime, time as dt_time
 from typing import Dict, Any, Optional, List
 import pandas as pd
 import pyotp
@@ -21,9 +21,11 @@ logger = get_logger(__name__)
 _IST = ZoneInfo("Asia/Kolkata")
 
 try:
-    from smartapi import SmartConnect, SmartExceptions
-    from smartapi.smartExceptions import DataException
-except ImportError:
+    from SmartApi import SmartConnect
+    from SmartApi.smartExceptions import DataException
+    SmartExceptions = None
+except ImportError as e:
+    print(f"Import error: {e}")
     SmartConnect = None
     SmartExceptions = None
     DataException = None
@@ -45,7 +47,7 @@ class AngelOneFeed:
         self.api_key = self.config.get('api_key', '')
         self.client_id = self.config.get('client_id', '')
         self.password = self.config.get('password', '')
-        self.totp_secret = self.config.get('totp_secret', '')
+        self.totp_secret = (self.config.get('totp_secret', '') or os.getenv('ANGEL_TOTP_SECRET', '')).strip()
         
         self.smart_api: Optional[SmartConnect] = None
         self.session_token: Optional[str] = None
@@ -129,17 +131,26 @@ class AngelOneFeed:
         return True
     
     def _retry_api_call(self, func, *args, **kwargs) -> Any:
-        """Retry API call with exponential backoff."""
+        """Retry API call with exponential backoff and rate limit handling."""
         for attempt in range(self.max_retries):
             try:
-                time.sleep(self.rate_limit_delay)
+                # Base delay + rate limiting
+                time_module.sleep(self.rate_limit_delay)
                 return func(*args, **kwargs)
             except Exception as e:
                 if attempt == self.max_retries - 1:
                     raise
-                wait_time = 2 ** attempt
-                logger.warning(f"API call failed, retrying in {wait_time}s: {e}")
-                time.sleep(wait_time)
+                
+                # Check for rate limit errors
+                error_str = str(e).lower()
+                if 'access denied' in error_str or 'rate' in error_str or 'exceeding' in error_str:
+                    wait_time = 5 + (2 ** attempt)  # Longer wait for rate limits
+                    logger.warning(f"Rate limit hit, waiting {wait_time}s: {e}")
+                else:
+                    wait_time = 2 ** attempt
+                    logger.warning(f"API call failed, retrying in {wait_time}s: {e}")
+                
+                time_module.sleep(wait_time)
     
     def get_nifty_spot(self) -> float:
         """Get current Nifty 50 spot price."""
@@ -265,13 +276,18 @@ class AngelOneFeed:
             from_str = from_date.strftime('%Y-%m-%d %H:%M')
             to_str = to_date.strftime('%Y-%m-%d %H:%M')
             
+            # Create historic data params
+            historic_params = {
+                "exchange": "NSE",
+                "symboltoken": token,
+                "interval": angel_interval,
+                "fromdate": from_str,
+                "todate": to_str
+            }
+            
             candles_data = self._retry_api_call(
                 self.smart_api.getCandleData,
-                exchange='NSE' if symbol == 'NIFTY 50' else 'NFO',
-                symboltoken=token,
-                interval=angel_interval,
-                fromdate=from_str,
-                todate=to_str
+                historicDataParams=historic_params
             )
             
             if candles_data['status']:
@@ -381,8 +397,71 @@ class AngelOneFeed:
             raise
     
     def subscribe_websocket(self, tokens: List[str], callback) -> bool:
-        """Subscribe to real-time websocket data."""
-        # WebSocket implementation would go here
-        # For now, return False to indicate not implemented
-        logger.warning("WebSocket subscription not implemented in AngelOne feed")
-        return False
+        """Real WebSocket for live Nifty data"""
+        try:
+            from SmartApi.smartWebSocketV2 import SmartWebSocketV2
+            import json
+            import time as time_module
+            
+            self.ws = SmartWebSocketV2(
+                self.auth_token,
+                self.api_key,
+                self.client_id,
+                self.feed_token
+            )
+            
+            def on_data(wsapp, message):
+                """Process live tick data"""
+                try:
+                    data = {
+                        'token': message.get('token'),
+                        'ltp': float(message.get('last_traded_price', 0)) / 100,
+                        'volume': message.get('volume_trade_for_the_day', 0),
+                        'oi': message.get('open_interest', 0),
+                        'timestamp': datetime.now()
+                    }
+                    callback(data)
+                except Exception as e:
+                    self.logger.error(f"WebSocket data error: {e}")
+            
+            def on_open(wsapp):
+                print("[WS] Connected to Angel One")
+                # Subscribe to Nifty spot + options
+                subscribe_data = {
+                    "action": 1,
+                    "params": {
+                        "mode": "FULL",
+                        "tokenList": [
+                            {"exchangeType": 1, "tokens": tokens}
+                        ]
+                    }
+                }
+                wsapp.send(json.dumps(subscribe_data))
+            
+            def on_error(wsapp, error):
+                print(f"[WS] Error: {error}")
+                self._ws_reconnect(tokens, callback)
+            
+            def on_close(wsapp, close_status, close_message):
+                print("[WS] Disconnected - reconnecting...")
+                time_module.sleep(5)
+                self._ws_reconnect(tokens, callback)
+            
+            self.ws.on_open = on_open
+            self.ws.on_message = on_data
+            self.ws.on_error = on_error
+            self.ws.on_close = on_close
+            self.ws.connect()
+            return True
+            
+        except Exception as e:
+            self.logger.error(f"WebSocket failed: {e}")
+            return False
+    
+    def _ws_reconnect(self, tokens: List[str], callback) -> None:
+        """Auto-reconnect WebSocket"""
+        try:
+            self.login()
+            self.subscribe_websocket(tokens, callback)
+        except Exception as e:
+            print(f"[WS] Reconnect failed: {e}")

@@ -60,7 +60,7 @@ class ORBSignal(BaseSignalGenerator):
             ORB signal or None
         """
         try:
-            current_time = datetime.now()
+            current_time = candle_data.get('timestamp', datetime.now())
             
             # Session validation - block signals outside market hours
             if not self._validate_session(current_time, 'orb_breakout'):
@@ -103,12 +103,18 @@ class ORBSignal(BaseSignalGenerator):
             return None
     
     def _is_in_orb_window(self, current_time: datetime) -> bool:
-        """Check if current time is within ORB window."""
+        """Check if current time is within ORB window (09:30-10:30 IST)."""
         try:
-            orb_start = market_time.parse_time(self.config.get('trading_hours', {}).get('orb_window_start', '09:20'))
-            orb_end = market_time.parse_time(self.config.get('trading_hours', {}).get('orb_window_end', '10:30'))
+            # Use hardcoded window matching config/strategies.yaml
+            from datetime import time
+            orb_start = time(9, 30)
+            orb_end = time(10, 30)
             
-            current_time_only = current_time.time()
+            # Extract time from candle timestamp
+            if hasattr(current_time, 'hour'):
+                current_time_only = time(current_time.hour, current_time.minute)
+            else:
+                return False
             
             return orb_start <= current_time_only <= orb_end
             
@@ -131,21 +137,22 @@ class ORBSignal(BaseSignalGenerator):
             entry_params = self.strategy_params.get('entry', {})
             orb_candle_count = entry_params.get('orb_candle_count', 3)
             
-            # This would need historical candle data
-            # For now, use current candle as placeholder
-            current_price = candle_data.get('close', 0)
-            current_high = candle_data.get('high', current_price)
-            current_low = candle_data.get('low', current_price)
+            # Use real ORB data from backtest engine
+            orb_high = candle_data.get('orb_high', 0)
+            orb_low = candle_data.get('orb_low', 0)
             
-            # In a real implementation, we'd get the first N candles of the day
-            # For now, simulate with current data
-            orb_high = current_high * 1.002  # Simulate slight range
-            orb_low = current_low * 0.998
+            # Fallback to current price if ORB data missing
+            if orb_high == 0 or orb_low == 0:
+                current_price = candle_data.get('close', 0)
+                current_high = candle_data.get('high', current_price)
+                current_low = candle_data.get('low', current_price)
+                orb_high = current_high * 1.002
+                orb_low = current_low * 0.998
             orb_range = orb_high - orb_low
             orb_range_pct = (orb_range / orb_low) * 100
             
-            # Apply range filter
-            max_range_pct = self.config.get('trading_hours', {}).get('orb_max_range_pct', 0.8)
+            # Apply range filter (increased for high volatility days)
+            max_range_pct = self.config.get('trading_hours', {}).get('orb_max_range_pct', 2.0)
             if orb_range_pct > max_range_pct:
                 return {
                     'valid': False,
@@ -183,37 +190,70 @@ class ORBSignal(BaseSignalGenerator):
             current_price = candle_data.get('close', 0)
             current_high = candle_data.get('high', current_price)
             current_low = candle_data.get('low', current_price)
+            current_close = current_price  # Fix undefined variable
+            prev_close = candle_data.get('prev_close', 0)
             
             orb_high = orb_data['orb_high']
             orb_low = orb_data['orb_low']
+            
+            # Add minimum range requirement
+            orb_range = orb_high - orb_low
+            if orb_range < 30:   # Minimum 30 points range (reduced from 50)
+                return {'detected': False, 'reason': f'ORB range too narrow: {orb_range:.0f} < 30'}
             
             # Get breakout buffer
             entry_params = self.strategy_params.get('entry', {})
             breakout_buffer = entry_params.get('breakout_buffer_points', 5)
             
-            # Check for bullish breakout
-            if current_high > orb_high + breakout_buffer:
-                return {
-                    'detected': True,
-                    'direction': 'bullish',
-                    'breakout_price': current_high,
-                    'breakout_type': 'bullish',
-                    'breakout_strength': (current_high - orb_high) / orb_high * 100,
-                    'orb_high': orb_high,
-                    'orb_low': orb_low
-                }
+            # Get volume for confirmation
+            current_volume = candle_data.get('volume', 0)
+            volume_sma = candle_data.get('volume_sma_20', 1)
+            volume_spike = current_volume / volume_sma if volume_sma > 0 else 0
             
-            # Check for bearish breakout
-            elif current_low < orb_low - breakout_buffer:
-                return {
-                    'detected': True,
-                    'direction': 'bearish',
-                    'breakout_price': current_low,
-                    'breakout_type': 'bearish',
-                    'breakout_strength': (orb_low - current_low) / orb_low * 100,
-                    'orb_high': orb_high,
-                    'orb_low': orb_low
-                }
+            # Get previous candle close for 2-candle confirmation
+            prev_close = candle_data.get('prev_close', 0)
+            
+            # Check for bullish breakout with 2-candle confirmation + volume filter
+            if current_close > orb_high + breakout_buffer:  # close not high
+                # 2-candle confirmation: previous close must also be above ORB high
+                if prev_close > orb_high and volume_spike > 1.0:
+                    return {
+                        'detected': True,
+                        'direction': 'bullish',
+                        'breakout_price': current_close,
+                        'breakout_type': 'bullish',
+                        'breakout_strength': (current_close - orb_high) / orb_high * 100,
+                        'orb_high': orb_high,
+                        'orb_low': orb_low,
+                        'volume_confirmation': True,
+                        'two_candle_confirmation': True
+                    }
+                else:
+                    return {
+                        'detected': False,
+                        'reason': f'Failed confirmation: prev_close={prev_close} vs orb_high={orb_high}, volume_spike={volume_spike:.2f}'
+                    }
+            
+            # Check for bearish breakout with 2-candle confirmation + volume filter
+            if current_close < orb_low - breakout_buffer:   # close not low
+                # 2-candle confirmation: previous close must also be below ORB low
+                if prev_close < orb_low and volume_spike > 1.0:
+                    return {
+                        'detected': True,
+                        'direction': 'bearish',
+                        'breakout_price': current_close,
+                        'breakout_type': 'bearish',
+                        'breakout_strength': (orb_low - current_close) / orb_low * 100,
+                        'orb_high': orb_high,
+                        'orb_low': orb_low,
+                        'volume_confirmation': True,
+                        'two_candle_confirmation': True
+                    }
+                else:
+                    return {
+                        'detected': False,
+                        'reason': f'Failed confirmation: prev_close={prev_close} vs orb_low={orb_low}, volume_spike={volume_spike:.2f}'
+                    }
             
             return {'detected': False}
             

@@ -1,4 +1,5 @@
 import argparse
+import sys
 from pathlib import Path
 from datetime import datetime
 from typing import Dict, Any, Optional
@@ -95,7 +96,7 @@ class JARVISOmega:
             if mode == "backtest":
                 self.backtest_engine = BacktestEngine(self.config)
             elif mode == "paper":
-                self.paper_engine = PaperTradingEngine(self.config)
+                self.paper_engine = PaperTradingEngine(self.config, self.data_manager, self.risk_manager)
             elif mode == "live":
                 self.execution_engine = ExecutionEngine(self.config)
             
@@ -142,7 +143,9 @@ class JARVISOmega:
             if self.mode == "backtest":
                 self.backtest_engine.start()
             elif self.mode == "paper":
-                self.paper_engine.start()
+                self.paper_engine.start_paper_trading()
+                # Run the main loop for paper trading
+                self.paper_engine.run_paper_trading_loop()
             elif self.mode == "live":
                 self.execution_engine.start()
             
@@ -180,7 +183,7 @@ class JARVISOmega:
     def run_paper_trading(self, parameters: Dict[str, Any] = None) -> Optional[Dict[str, Any]]:
         """Run paper trading using paper engine."""
         if self.paper_engine:
-            return self.paper_engine.run_trading(parameters)
+            return self.paper_engine.run_paper_trading_loop()
         else:
             self.logger.error("Paper trading engine not initialized")
             return None
@@ -197,10 +200,11 @@ class JARVISOmega:
 def main() -> int:
     """Main entry point."""
     parser = argparse.ArgumentParser(description="JARVIS Nifty 50 Options AI")
-    parser.add_argument("--mode", choices=["backtest", "paper", "live"], 
+    parser.add_argument("--mode", choices=["backtest", "paper", "live", "status"], 
                        default="backtest", help="Operating mode")
     parser.add_argument("--start-date", type=str, help="Start date for backtest (YYYY-MM-DD)")
     parser.add_argument("--end-date", type=str, help="End date for backtest (YYYY-MM-DD)")
+    parser.add_argument("--status", action="store_true", help="Show system status")
     
     args = parser.parse_args()
     
@@ -231,12 +235,50 @@ def main() -> int:
                 print("Backtest failed")
         
         elif args.mode == "paper":
-            # Run paper trading
-            result = app.run_paper_trading()
-            if result:
-                print(f"Paper trading completed")
-            else:
-                print("Paper trading failed")
+            from paper_trading.paper_engine import PaperTradingEngine
+            from data.manager import DataManager
+            from risk.risk_manager import RiskManager
+            import schedule
+            import time
+            from datetime import datetime
+            import pytz
+
+            IST = pytz.timezone('Asia/Kolkata')
+
+            def should_trade():
+                now = datetime.now(IST)
+                # Monday=0 to Friday=4
+                if now.weekday() >= 5:
+                    return False
+                hour = now.hour
+                minute = now.minute
+                hm = hour * 100 + minute
+                return 915 <= hm <= 1530
+
+            def run_trading_session():
+                now = datetime.now(IST)
+                print(f"[{now.strftime('%H:%M:%S')}] Market session starting")
+                pe.run_paper_trading_loop()
+                print(f"[{now.strftime('%H:%M:%S')}] Session complete")
+
+            dm = DataManager()
+            rm = RiskManager(config)
+            pe = PaperTradingEngine(config, dm, rm)
+
+            # Schedule market hours only
+            schedule.every().day.at("09:14").do(run_trading_session)
+
+            print("JARVIS Paper Trading Scheduler Started")
+            print("Auto-starts at 9:14 AM IST on weekdays")
+            print("Press Ctrl+C to stop")
+
+            while True:
+                if should_trade():
+                    schedule.run_pending()
+                now = datetime.now(IST)
+                print(f"[{now.strftime('%H:%M')}] Waiting... "
+                      f"Next market: 09:15 IST", end='\r')
+                time.sleep(30)
         
         elif args.mode == "live":
             # Start live trading
@@ -246,6 +288,17 @@ def main() -> int:
             else:
                 print("Live trading failed")
         
+        elif args.status:
+            # Show system status
+            status = app.get_status()
+            print("\n=== JARVIS OMEGA SYSTEM STATUS ===")
+            print(f"Mode: {status.get('mode', 'Unknown')}")
+            print(f"Running: {status.get('is_running', False)}")
+            print("\nComponents:")
+            for component, active in status.get('components', {}).items():
+                print(f"  {component}: {'✓' if active else '✗'}")
+            print(f"\nStrategies: {', '.join(status.get('strategies', []))}")
+            print("=====================================")
         else:
             print(f"Unknown mode: {args.mode}")
     

@@ -68,7 +68,7 @@ class BaseStrategy(ABC):
     
     def _load_strategy_params(self) -> Dict[str, Any]:
         """Load parameters for this strategy from config."""
-        strategies_config = self.config.get('strategies', {})
+        strategies_config = self.config.get('strategies.strategies', {})
         
         # Find this strategy's configuration
         strategy_name = self.__class__.__name__.lower().replace('strategy', '').replace('oi', '_oi')
@@ -140,7 +140,7 @@ class BaseStrategy(ABC):
         """
         try:
             # Get strike selection preferences from config
-            instrument_config = self.config.get('instrument', {})
+            instrument_config = self.config.get('settings.instrument', {})
             strike_selection = instrument_config.get('strike_selection', 'atm_or_1itm')
             
             strikes_data = option_chain.get('strikes', {})
@@ -345,7 +345,7 @@ class BaseStrategy(ABC):
             
             # Force close by time
             force_close_by = market_time.parse_time(
-                self.config.get('trading_hours', {}).get('force_close_by', '15:15')
+                self.config.get('settings.trading_hours', {}).get('force_close_by', '15:15')
             )
             
             return current_time.time() >= force_close_by

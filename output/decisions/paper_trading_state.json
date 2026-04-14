@@ -1,0 +1,26 @@
+{
+  "nifty_spot": 0,
+  "vix": 15.0,
+  "pcr": 1.0,
+  "open_positions": [],
+  "today_pnl": 0.0,
+  "total_pnl": 0.0,
+  "capital": 30000,
+  "total_value": 30000,
+  "win_rate": 0.0,
+  "trades_count": 0,
+  "winning_trades": 0,
+  "losing_trades": 0,
+  "max_drawdown": 0.0,
+  "profit_factor": 0.0,
+  "signals_today": [],
+  "trades": [],
+  "mode": "PAPER",
+  "status": "ACTIVE",
+  "last_update": "2026-04-14 13:23:48",
+  "strategy_status": {
+    "ORB_OI": "ACTIVE",
+    "VWAP_PCR": "ACTIVE",
+    "Supertrend_OI": "ACTIVE"
+  }
+}

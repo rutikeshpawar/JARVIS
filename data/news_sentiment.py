@@ -22,8 +22,8 @@ logger = get_logger(__name__)
 class NewsSentiment:
     """News sentiment analysis engine."""
     
-    def __init__(self) -> None:
-        self.config = config.data_config
+    def __init__(self, config: Dict[str, Any] = None) -> None:
+        self.config = config or {}
         self.cache = {}
         self.cache_timeout = 1800  # 30 minutes
         

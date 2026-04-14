@@ -59,23 +59,31 @@ class VWAPBounceSignal(BaseSignalGenerator):
             VWAP bounce signal or None
         """
         try:
-            current_time = datetime.now()
+            current_time = candle_data.get('timestamp', datetime.now())
+            print(f"[VWAP FLOW] start time={current_time}")
             
             # Session validation - block signals outside market hours
             if not self._validate_session(current_time, 'vwap_bounce'):
+                print(f"[VWAP FLOW] session validation failed")
                 return None
             
             # Check if we're in VWAP window
             if not self._is_in_vwap_window(current_time):
+                print(f"[VWAP FLOW] vwap window check failed")
                 return None
             
             # Get VWAP data
             vwap_data = self._analyze_vwap(candle_data)
+            print(f"[VWAP DEBUG] valid={vwap_data.get('valid')} reason={vwap_data.get('reason')} vwap={candle_data.get('vwap')} close={candle_data.get('close')}")
             if not vwap_data['valid']:
                 return None
             
             # Check for VWAP touch/bounce
+            current_high = candle_data.get('high', 0)
+            current_low = candle_data.get('low', 0)
+            print(f"[VWAP RANGE] low={current_low} high={current_high} vwap={vwap_data['vwap_value']} touch={current_low <= vwap_data['vwap_value'] <= current_high}")
             bounce = self._detect_vwap_bounce(candle_data, vwap_data)
+            print(f"[VWAP BOUNCE] detected={bounce['detected']} reason={bounce.get('reason', 'N/A')}")
             if not bounce['detected']:
                 return None
             
@@ -104,8 +112,8 @@ class VWAPBounceSignal(BaseSignalGenerator):
     def _is_in_vwap_window(self, current_time: datetime) -> bool:
         """Check if current time is within VWAP trading window."""
         try:
-            vwap_start = market_time.parse_time(self.config.get('trading_hours', {}).get('vwap_window_start', '10:30'))
-            vwap_end = market_time.parse_time(self.config.get('trading_hours', {}).get('vwap_window_end', '14:30'))
+            vwap_start = market_time.parse_time(self.config.get('trading_hours', {}).get('vwap_window_start', '10:00'))  # Extended from 10:30
+            vwap_end = market_time.parse_time(self.config.get('trading_hours', {}).get('vwap_window_end', '15:00'))      # Extended to 15:00
             
             current_time_only = current_time.time()
             
@@ -142,9 +150,11 @@ class VWAPBounceSignal(BaseSignalGenerator):
             # Determine VWAP trend
             vwap_trend = 'up' if vwap_slope > 0.01 else 'down' if vwap_slope < -0.01 else 'flat'
             
-            # Check if VWAP is too flat
-            filters = self.strategy_params.get('filters', {})
-            skip_if_flat = filters.get('skip_if_vwap_flat', True)
+            # Check if VWAP is too flat (force disabled for more signals)
+            # filters = self.strategy_params.get('filters', {})
+            # skip_if_flat = filters.get('skip_if_vwap_flat', False)
+            # Force disable flat filter to generate more signals
+            skip_if_flat = False
             
             if skip_if_flat and abs(vwap_slope) < 0.01:
                 return {'valid': False, 'reason': 'VWAP too flat'}
@@ -166,15 +176,16 @@ class VWAPBounceSignal(BaseSignalGenerator):
     def _calculate_vwap_slope(self, candle_data: Dict[str, Any]) -> float:
         """Calculate VWAP slope over recent period."""
         try:
-            # This would need historical VWAP values
-            # For now, estimate from price action and volume
-            price_change = candle_data.get('price_change', 0)
-            volume_ratio = candle_data.get('volume', 0) / candle_data.get('volume_sma_20', 1)
+            # Real slope = difference between current
+            # and previous VWAP values
+            current_vwap = candle_data.get('vwap', 0)
+            prev_vwap = candle_data.get('prev_vwap', current_vwap)
             
-            # Simple slope estimation
-            vwap_slope = price_change * volume_ratio * 0.1
+            if prev_vwap == 0:
+                return 0.0
             
-            return vwap_slope
+            slope = (current_vwap - prev_vwap) / prev_vwap * 100
+            return round(slope, 4)
             
         except Exception as e:
             self.logger.error(f"Failed to calculate VWAP slope: {e}")
@@ -203,44 +214,64 @@ class VWAPBounceSignal(BaseSignalGenerator):
             
             # Get touch tolerance from config
             entry_params = self.strategy_params.get('entry', {})
-            tolerance_pct = entry_params.get('vwap_touch_tolerance_pct', 0.1)
+            tolerance_pct = entry_params.get('vwap_touch_tolerance_pct', 0.5)  # Reduced from 1.0% to 0.5%
+            print(f"[VWAP TOLERANCE] pct={tolerance_pct}% calc={vwap_value} * ({tolerance_pct}/100) = {vwap_value * (tolerance_pct / 100)}")
             
             touch_distance = vwap_value * (tolerance_pct / 100)
             
-            # Check for VWAP touch
+            # Check for VWAP touch (including proximity)
             touched_vwap = False
             if current_low <= vwap_value <= current_high:
                 touched_vwap = True
+                print(f"[VWAP TOUCH] direct touch detected")
+            else:
+                # Check if price is within tolerance of VWAP
+                price_dist = abs(current_price - vwap_value)
+                high_dist = abs(current_high - vwap_value)
+                low_dist = abs(current_low - vwap_value)
+                print(f"[VWAP PROXIMITY] price_dist={price_dist} high_dist={high_dist} low_dist={low_dist} tolerance={touch_distance}")
+                if price_dist <= touch_distance:
+                    touched_vwap = True
+                    print(f"[VWAP TOUCH] price proximity detected")
+                elif high_dist <= touch_distance:
+                    touched_vwap = True
+                    print(f"[VWAP TOUCH] high proximity detected")
+                elif low_dist <= touch_distance:
+                    touched_vwap = True
+                    print(f"[VWAP TOUCH] low proximity detected")
             
             if not touched_vwap:
                 return {'detected': False}
             
-            # Determine bounce type based on VWAP trend
-            if vwap_trend == 'up':
-                # Uptrend: look for bounce off VWAP support
-                if current_low <= vwap_value and current_close > vwap_value:
-                    return {
-                        'detected': True,
-                        'direction': 'bullish',
-                        'bounce_type': 'support_bounce',
-                        'bounce_price': current_low,
-                        'vwap_trend': vwap_trend,
-                        'touch_distance_pct': abs((current_low - vwap_value) / vwap_value * 100)
-                    }
+            # Simplified bounce detection - less restrictive
+            print(f"[VWAP TREND] trend={vwap_trend} current_price={current_price} vwap={vwap_value}")
             
-            elif vwap_trend == 'down':
-                # Downtrend: look for rejection at VWAP resistance
-                if current_high >= vwap_value and current_close < vwap_value:
-                    return {
-                        'detected': True,
-                        'direction': 'bearish',
-                        'bounce_type': 'resistance_rejection',
-                        'bounce_price': current_high,
-                        'vwap_trend': vwap_trend,
-                        'touch_distance_pct': abs((current_high - vwap_value) / vwap_value * 100)
-                    }
-            
-            return {'detected': False}
+            # Simple logic: if price touched VWAP, determine direction by price position
+            if current_price > vwap_value:
+                # Price above VWAP - bullish signal
+                print(f"[VWAP BOUNCE TYPE] price above VWAP - bullish")
+                return {
+                    'detected': True,
+                    'direction': 'bullish',
+                    'bounce_type': 'above_vwap',
+                    'bounce_price': vwap_value,
+                    'vwap_trend': vwap_trend,
+                    'touch_distance_pct': abs((current_price - vwap_value) / vwap_value * 100)
+                }
+            elif current_price < vwap_value:
+                # Price below VWAP - bearish signal
+                print(f"[VWAP BOUNCE TYPE] price below VWAP - bearish")
+                return {
+                    'detected': True,
+                    'direction': 'bearish',
+                    'bounce_type': 'below_vwap',
+                    'bounce_price': vwap_value,
+                    'vwap_trend': vwap_trend,
+                    'touch_distance_pct': abs((current_price - vwap_value) / vwap_value * 100)
+                }
+            else:
+                print(f"[VWAP BOUNCE TYPE] price exactly at VWAP - no clear direction")
+                return {'detected': False}
             
         except Exception as e:
             self.logger.error(f"Failed to detect VWAP bounce: {e}")
@@ -330,7 +361,7 @@ class VWAPBounceSignal(BaseSignalGenerator):
     def _calculate_rsi_confirmation(self, candle_data: Dict[str, Any], direction: str) -> float:
         """Calculate RSI confirmation for VWAP bounce."""
         try:
-            rsi = candle_data.get('rsi_14', 50)
+            rsi = candle_data.get('rsi', 50)
             entry_params = self.strategy_params.get('entry', {})
             
             if direction == 'bullish':

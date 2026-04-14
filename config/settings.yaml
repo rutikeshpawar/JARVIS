@@ -7,6 +7,13 @@ capital:
   max_consecutive_losses: 2          # Stop after N consecutive losses in a day
   margin_buffer_pct: 25              # Keep 25% buffer over required margin
 
+# ===== RISK MANAGEMENT =====
+risk:
+  vix_max_for_buying: 18             # Above 18 = options too expensive
+  vix_min_for_buying: 11             # Below 11 = no volatility = options too cheap
+  max_trades_per_day: 2               # HARD LIMIT. More trades = more losses
+  max_consecutive_losses: 2            # After 2 losses in a row → stop for the day
+
 # ===== BROKER CONFIG =====
 broker:
   primary: "angelone"                # angelone or upstox
@@ -42,10 +49,10 @@ trading_hours:
 
 # ===== CONFIDENCE SCORING WEIGHTS =====
 confidence:
-  min_score_trade: 65                # Minimum score to take any trade
-  min_score_2nd_trade: 75            # Higher bar for 2nd trade of the day
+  min_score_trade: 68                # Minimum score to take any trade
+  min_score_2nd_trade: 78            # Higher bar for 2nd trade of day
   full_size_threshold: 75            # Score > 75 = full position (2 lots)
-  half_size_threshold: 65            # Score 65-75 = half position (1 lot)
+  half_size_threshold: 68            # Score 68-75 = half position (1 lot)
   weights:
     oi_confirmation: 20
     pcr_support: 15

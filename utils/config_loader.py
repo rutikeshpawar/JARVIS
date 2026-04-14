@@ -54,8 +54,14 @@ class Config:
                         config_data = yaml.safe_load(content)
                         
                         # Merge into main config
+                        # Unwrap double nesting for all config files
+                        # strategies.yaml has 'strategies:' as root key
+                        # settings.yaml has 'settings:' as root key etc.
                         config_name = config_file.replace('.yaml', '')
-                        self._config[config_name] = config_data
+                        if config_name in config_data:
+                            self._config[config_name] = config_data[config_name]
+                        else:
+                            self._config[config_name] = config_data
                         
                         logger.info(f"Loaded config: {config_file}")
                 except Exception as e:

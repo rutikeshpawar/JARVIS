@@ -2,7 +2,7 @@ strategies:
   orb_oi:
     name: "ORB + OI Confirmation"
     active: true
-    time_window: ["09:20", "10:30"]
+    time_window: ["09:30", "10:30"]
     signals_required:
       - "orb_breakout"
       - "oi_direction_confirm"
@@ -10,24 +10,24 @@ strategies:
       - "volume_spike"
       - "global_correlation"
     entry:
-      orb_candle_count: 3             # First 3 candles (9:15-9:30) form the range
+      orb_candle_count: 6             # First 6 candles (9:15-9:30) form range
       orb_timeframe: "5minute"
-      breakout_buffer_points: 5       # Price must break OR high/low by 5 pts
-      oi_change_ratio_min: 1.2        # PE OI change must be 1.2x CE OI for bullish
-      volume_spike_multiplier: 1.5    # Volume > 1.5x 20-period avg
+      breakout_buffer_points: 10.0    # Price must break OR high/low by 10 pts
+      oi_change_ratio_min: 1.25       # PE OI change must be 1.25x CE OI for bullish
+      volume_spike_multiplier: 1.3    # Volume > 1.3x 20-period avg
     exit:
       partial_exit_1_pct: 40          # Sell 40% at T1
       partial_exit_2_pct: 40          # Sell 40% at T2
       trail_remaining_pct: 20         # Trail final 20%
-      t1_profit_pct: 20              # T1 = entry + 20%
-      t2_profit_pct: 40              # T2 = entry + 40%
-      t3_profit_pct: 60              # T3 = entry + 60%
+      t1_profit_pct: 30              # T1 = entry + 30%
+      t2_profit_pct: 60              # T2 = entry + 60%
+      t3_profit_pct: 100              # T3 = entry + 100%
       t4_profit_pct: 80              # T4 = entry + 80%
       trailing_step_points: 10        # After T3, trail SL every 10 points
     stop_loss:
       type: "strategy_based"          # strategy_based (not percentage)
       orb_sl_rule: "price_re_enters_range"  # SL = Nifty re-enters OR range
-      max_sl_pct: 25                  # Hard cap: never lose > 25% of premium
+      max_sl_pct: 28                  # Hard cap: never lose > 28% of premium
     filters:
       skip_if_vix_above: 18
       skip_if_expiry_day: true
@@ -37,7 +37,7 @@ strategies:
   vwap_pcr:
     name: "VWAP Bounce + PCR Confirmation"
     active: true
-    time_window: ["10:30", "14:30"]
+    time_window: ["11:00", "13:30"]
     signals_required:
       - "vwap_bounce"
       - "pcr_support"
@@ -45,23 +45,23 @@ strategies:
       - "rsi_cross_50"
       - "oi_at_support"
     entry:
-      vwap_touch_tolerance_pct: 0.1   # Price within 0.1% of VWAP
-      pcr_bullish_min: 1.0            # PCR > 1.0 for bullish confirmation
-      pcr_bearish_max: 0.8            # PCR < 0.8 for bearish confirmation
-      rsi_bullish_range: [45, 65]     # RSI between 45-65 for CE entry
-      rsi_bearish_range: [35, 55]     # RSI between 35-55 for PE entry
+      vwap_touch_tolerance_pct: 1.0   # Price within 1.0% of VWAP
+      pcr_bullish_min: 1.1            # PCR > 1.1 for bullish confirmation
+      pcr_bearish_max: 0.75            # PCR < 0.75 for bearish confirmation
+      rsi_bullish_range: [42, 62]     # RSI between 42-62 for CE entry
+      rsi_bearish_range: [38, 58]     # RSI between 38-58 for PE entry
       confirmation_candles: 1          # Wait for 1 candle close above VWAP
     exit:
       partial_exit_1_pct: 40
       partial_exit_2_pct: 40
       trail_remaining_pct: 20
-      t1_profit_pct: 25
-      t2_profit_pct: 50
-      t3_profit_pct: 70
+      t1_profit_pct: 28
+      t2_profit_pct: 55
+      t3_profit_pct: 90
     stop_loss:
       type: "strategy_based"
       vwap_sl_rule: "candle_close_below_vwap"  # 5-min candle close below VWAP
-      max_sl_pct: 30
+      max_sl_pct: 25
     filters:
       skip_if_vwap_flat: true          # Skip if VWAP slope < 0.01% per candle
       skip_if_lunch_hour: true
@@ -71,7 +71,7 @@ strategies:
   supertrend_oi:
     name: "Supertrend + OI Wall"
     active: true
-    time_window: ["09:30", "14:30"]
+    time_window: ["09:45", "14:00"]
     signals_required:
       - "supertrend_flip"
       - "oi_wall_support"
@@ -81,7 +81,7 @@ strategies:
     entry:
       supertrend_length: 7
       supertrend_multiplier: 3
-      oi_wall_min: 1500000             # 15 lakh OI at support/resistance
+      oi_wall_min: 500000             # 5 lakh OI at support/resistance
       ema_above_50: true               # Price must be above EMA50 for CE
       adx_min: 20                      # ADX > 20 confirms trend
       rsi_not_extreme: [30, 70]        # RSI not overbought/oversold
@@ -92,7 +92,7 @@ strategies:
     stop_loss:
       type: "strategy_based"
       supertrend_sl_rule: "supertrend_flips_opposite"
-      max_sl_pct: 30
+      max_sl_pct: 22
     filters:
       only_on_trending_days: true      # Narrow CPR required
       skip_if_vix_above: 20

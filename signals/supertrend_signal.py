@@ -37,7 +37,7 @@ class SupertrendFlipSignal(BaseSignalGenerator):
             # Validate ADX confirmation
             adx_value = metadata.get('adx_value', 0)
             entry_params = self.strategy_params.get('entry', {})
-            min_adx = entry_params.get('adx_min', 20)
+            min_adx = entry_params.get('adx_min', 15)  # Reduced from 20 to 15
             
             if adx_value < min_adx:
                 self.logger.warning(f"ADX too low for trend: {adx_value:.1f} < {min_adx}")
@@ -61,37 +61,77 @@ class SupertrendFlipSignal(BaseSignalGenerator):
             Supertrend flip signal or None
         """
         try:
-            current_time = datetime.now()
+            current_time = candle_data.get('timestamp', datetime.now())
+            print(f"[SUPERTREND FLOW] start time={current_time}")
             
             # Session validation - block signals outside market hours
             if not self._validate_session(current_time, 'supertrend_flip'):
+                print(f"[SUPERTREND FLOW] session validation failed")
                 return None
             
             # Get Supertrend data
             supertrend_data = self._analyze_supertrend(candle_data)
+            print(f"[SUPERTREND DEBUG] valid={supertrend_data.get('valid')} reason={supertrend_data.get('reason')} st={candle_data.get('supertrend')} dir={candle_data.get('supertrend_direction')} prev_dir={candle_data.get('prev_supertrend_direction')}")
             if not supertrend_data['valid']:
                 return None
             
-            # Check for Supertrend flip
+            # Check for Supertrend flip OR use current direction
             flip = self._detect_supertrend_flip(candle_data, supertrend_data)
+            
+            # If no flip, use current direction as trend following signal
             if not flip['detected']:
-                return None
-            
-            # Calculate signal strength
-            strength = self._calculate_supertrend_strength(candle_data, supertrend_data, flip)
-            
-            # Create signal
-            signal = Signal(
-                direction=flip['direction'],
-                strength=strength,
-                source='supertrend_flip',
-                timestamp=current_time,
-                metadata={
-                    **self.get_signal_metadata(candle_data, option_chain),
-                    **supertrend_data,
-                    **flip
-                }
-            )
+                current_direction = supertrend_data['current_direction']
+                if current_direction == 1:
+                    # Add EMA confirmation for bullish entries
+                    ema9 = float(candle_data.get('ema9', 0))
+                    ema21 = float(candle_data.get('ema21', 0))
+                    if ema9 <= ema21:  # Bullish filter: require EMA9 > EMA21
+                        return None
+                    direction = 'bullish'
+                    signal_type = 'trend_following_bullish'
+                elif current_direction == -1:
+                    direction = 'bearish'
+                    signal_type = 'trend_following_bearish'
+                else:
+                    return None
+                
+                # Calculate signal strength for trend following
+                strength = self._calculate_supertrend_strength(candle_data, supertrend_data, {
+                    'detected': True,
+                    'direction': direction,
+                    'flip_type': signal_type,
+                    'flip_strength': 0.5  # Moderate strength for trend following
+                })
+                
+                # Create signal
+                signal = Signal(
+                    direction=direction,
+                    strength=strength,
+                    source='supertrend_trend',
+                    timestamp=current_time,
+                    metadata={
+                        **self.get_signal_metadata(candle_data, option_chain),
+                        **supertrend_data,
+                        'signal_type': signal_type,
+                        'trend_following': True
+                    }
+                )
+            else:
+                # Use flip signal
+                strength = self._calculate_supertrend_strength(candle_data, supertrend_data, flip)
+                
+                # Create signal
+                signal = Signal(
+                    direction=flip['direction'],
+                    strength=strength,
+                    source='supertrend_flip',
+                    timestamp=current_time,
+                    metadata={
+                        **self.get_signal_metadata(candle_data, option_chain),
+                        **supertrend_data,
+                        **flip
+                    }
+                )
             
             return signal
             
@@ -112,7 +152,7 @@ class SupertrendFlipSignal(BaseSignalGenerator):
         try:
             current_supertrend = candle_data.get('supertrend', 0)
             current_direction = candle_data.get('supertrend_direction', 0)
-            current_adx = candle_data.get('adx_14', 0)
+            current_adx = candle_data.get('adx', 0)
             
             if current_supertrend == 0:
                 return {'valid': False, 'reason': 'Supertrend not available'}
@@ -135,19 +175,10 @@ class SupertrendFlipSignal(BaseSignalGenerator):
             return {'valid': False, 'reason': str(e)}
     
     def _get_previous_direction(self, candle_data: Dict[str, Any]) -> int:
-        """Get previous Supertrend direction (would need historical data)."""
+        """Get previous Supertrend direction from real data."""
         try:
-            # This would use historical Supertrend values
-            # For now, simulate based on recent price action
-            price_change = candle_data.get('price_change', 0)
-            
-            # Simple simulation: if price was rising, assume bullish direction
-            if price_change > 0.002:
-                return 1  # Bullish
-            elif price_change < -0.002:
-                return -1  # Bearish
-            else:
-                return 0  # Neutral
+            # Use real previous Supertrend direction from backtest engine
+            return candle_data.get('prev_supertrend_direction', 0)
                 
         except Exception as e:
             self.logger.error(f"Failed to get previous direction: {e}")
@@ -173,9 +204,11 @@ class SupertrendFlipSignal(BaseSignalGenerator):
             
             # Check for flip
             if previous_direction == 0:
+                print(f"[SUPERTREND FLIP] no previous direction")
                 return {'detected': False}  # No previous direction
             
             if current_direction == previous_direction:
+                print(f"[SUPERTREND FLIP] no flip: current={current_direction} prev={previous_direction}")
                 return {'detected': False}  # No flip
             
             # Determine flip direction
@@ -189,8 +222,8 @@ class SupertrendFlipSignal(BaseSignalGenerator):
                 return {'detected': False}
             
             # Calculate flip strength
-            current_price = candle_data.get('close', 0)
-            supertrend_value = supertrend_data['supertrend_value']
+            current_price = float(candle_data.get('close', 0))
+            supertrend_value = float(supertrend_data['supertrend_value'])
             flip_strength = abs((current_price - supertrend_value) / supertrend_value) * 100
             
             return {
@@ -223,9 +256,13 @@ class SupertrendFlipSignal(BaseSignalGenerator):
             factors = {}
             
             # ADX strength factor
-            adx_value = supertrend_data.get('adx_value', 0)
+            adx_data = supertrend_data.get('adx_value', 0)
+            if hasattr(adx_data, 'iloc'):
+                adx_value = float(adx_data.iloc[-1])
+            else:
+                adx_value = float(adx_data)
             entry_params = self.strategy_params.get('entry', {})
-            min_adx = entry_params.get('adx_min', 20)
+            min_adx = entry_params.get('adx_min', 15)  # Reduced from 20 to 15
             
             if adx_value >= 40:
                 adx_factor = 1.0  # Very strong trend
@@ -239,7 +276,11 @@ class SupertrendFlipSignal(BaseSignalGenerator):
             factors['adx'] = adx_factor
             
             # Flip strength factor
-            flip_strength = flip.get('flip_strength', 0)
+            flip_data = flip.get('flip_strength', 0)
+            if hasattr(flip_data, 'iloc'):
+                flip_strength = float(flip_data.iloc[-1])
+            else:
+                flip_strength = float(flip_data)
             if flip_strength > 1.0:
                 strength_factor = 1.0  # Very strong flip
             elif flip_strength > 0.5:
@@ -276,8 +317,8 @@ class SupertrendFlipSignal(BaseSignalGenerator):
     def _calculate_volume_factor(self, candle_data: Dict[str, Any]) -> float:
         """Calculate volume confirmation for Supertrend flip."""
         try:
-            current_volume = candle_data.get('volume', 0)
-            volume_avg = candle_data.get('volume_sma_20', current_volume)
+            current_volume = float(candle_data.get('volume', 0))
+            volume_avg = float(candle_data.get('volume_sma_20', current_volume))
             
             if volume_avg == 0:
                 return 0.5
@@ -302,10 +343,10 @@ class SupertrendFlipSignal(BaseSignalGenerator):
     def _calculate_ema_alignment(self, candle_data: Dict[str, Any], direction: str) -> float:
         """Calculate EMA alignment factor."""
         try:
-            ema_9 = candle_data.get('ema_9', 0)
-            ema_21 = candle_data.get('ema_21', 0)
-            ema_50 = candle_data.get('ema_50', 0)
-            current_price = candle_data.get('close', 0)
+            ema_9 = float(candle_data.get('ema_9', 0))
+            ema_21 = float(candle_data.get('ema_21', 0))
+            ema_50 = float(candle_data.get('ema_50', 0))
+            current_price = float(candle_data.get('close', 0))
             
             if direction == 'bullish':
                 # For bullish flip, price should be above EMAs
@@ -336,7 +377,7 @@ class SupertrendFlipSignal(BaseSignalGenerator):
     def _calculate_rsi_factor(self, candle_data: Dict[str, Any]) -> float:
         """Calculate RSI factor (avoid extremes)."""
         try:
-            rsi = candle_data.get('rsi_14', 50)
+            rsi = float(candle_data.get('rsi', 50))
             entry_params = self.strategy_params.get('entry', {})
             rsi_range = entry_params.get('rsi_not_extreme', [30, 70])
             min_rsi, max_rsi = rsi_range
@@ -357,7 +398,7 @@ class SupertrendFlipSignal(BaseSignalGenerator):
     def _calculate_momentum_factor(self, candle_data: Dict[str, Any], direction: str) -> float:
         """Calculate price momentum factor."""
         try:
-            price_change = candle_data.get('price_change', 0)
+            price_change = float(candle_data.get('price_change', 0))
             
             if direction == 'bullish':
                 if price_change > 0.01:  # > 1% increase

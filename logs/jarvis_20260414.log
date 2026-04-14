@@ -1,0 +1,87 @@
+2026-04-14 10:54:35 | INFO     | __main__:initialize:64 | Initializing JARVIS Omega in paper mode
+2026-04-14 10:54:35 | INFO     | data.manager:_init_primary_feeds:57 | AngelOne feed initialized
+2026-04-14 10:54:35 | INFO     | data.manager:_init_primary_feeds:63 | Upstox feed temporarily disabled - using AngelOne as primary
+2026-04-14 10:54:35 | INFO     | data.manager:_init_supplementary_feeds:72 | NSE feed initialized
+2026-04-14 10:54:35 | INFO     | data.manager:_init_supplementary_feeds:81 | Global feed initialized
+2026-04-14 10:54:35 | INFO     | data.manager:_init_supplementary_feeds:90 | News sentiment initialized
+2026-04-14 10:54:35 | INFO     | scoring.regime_detector:_initialize_model:74 | Initialized random_forest regime detector
+2026-04-14 10:54:36 | INFO     | paper_trading.paper_engine:_initialize_angelone:165 | AngelOne connected for paper trading
+2026-04-14 10:54:36 | INFO     | paper_trading.paper_engine:start_paper_trading:244 | Paper trading started at 2026-04-14 10:54:36.716370
+2026-04-14 10:54:36 | INFO     | paper_trading.paper_engine:run_paper_trading_loop:1141 | Starting paper trading main loop
+2026-04-14 10:54:38 | ERROR    | paper_trading.paper_engine:get_live_option_chain:222 | Failed to get live option chain: Couldn't parse the JSON response received from the server: b'Access denied because of exceeding access rate'
+2026-04-14 10:55:43 | INFO     | __main__:initialize:64 | Initializing JARVIS Omega in paper mode
+2026-04-14 10:55:43 | INFO     | data.manager:_init_primary_feeds:57 | AngelOne feed initialized
+2026-04-14 10:55:43 | INFO     | data.manager:_init_primary_feeds:63 | Upstox feed temporarily disabled - using AngelOne as primary
+2026-04-14 10:55:43 | INFO     | data.manager:_init_supplementary_feeds:72 | NSE feed initialized
+2026-04-14 10:55:43 | INFO     | data.manager:_init_supplementary_feeds:81 | Global feed initialized
+2026-04-14 10:55:43 | INFO     | data.manager:_init_supplementary_feeds:90 | News sentiment initialized
+2026-04-14 10:55:43 | INFO     | scoring.regime_detector:_initialize_model:74 | Initialized random_forest regime detector
+2026-04-14 10:55:45 | INFO     | paper_trading.paper_engine:_initialize_angelone:165 | AngelOne connected for paper trading
+2026-04-14 10:55:45 | INFO     | paper_trading.paper_engine:start_paper_trading:244 | Paper trading started at 2026-04-14 10:55:45.559986
+2026-04-14 10:55:45 | INFO     | paper_trading.paper_engine:run_paper_trading_loop:1141 | Starting paper trading main loop
+2026-04-14 10:55:48 | ERROR    | paper_trading.paper_engine:get_live_option_chain:222 | Failed to get live option chain: Couldn't parse the JSON response received from the server: b'Access denied because of exceeding access rate'
+2026-04-14 10:59:40 | ERROR    | paper_trading.paper_engine:get_live_option_chain:222 | Failed to get live option chain: Couldn't parse the JSON response received from the server: b'Access denied because of exceeding access rate'
+2026-04-14 10:59:43 | ERROR    | paper_trading.paper_engine:get_live_option_chain:222 | Failed to get live option chain: Couldn't parse the JSON response received from the server: b'Access denied because of exceeding access rate'
+2026-04-14 11:00:52 | ERROR    | paper_trading.paper_engine:get_live_option_chain:222 | Failed to get live option chain: Couldn't parse the JSON response received from the server: b'Access denied because of exceeding access rate'
+2026-04-14 11:00:55 | ERROR    | paper_trading.paper_engine:get_live_option_chain:222 | Failed to get live option chain: Couldn't parse the JSON response received from the server: b'Access denied because of exceeding access rate'
+2026-04-14 11:04:45 | ERROR    | paper_trading.paper_engine:get_live_option_chain:222 | Failed to get live option chain: Couldn't parse the JSON response received from the server: b'Access denied because of exceeding access rate'
+2026-04-14 11:04:48 | ERROR    | paper_trading.paper_engine:get_live_option_chain:222 | Failed to get live option chain: Couldn't parse the JSON response received from the server: b'Access denied because of exceeding access rate'
+2026-04-14 11:05:58 | ERROR    | paper_trading.paper_engine:get_live_option_chain:222 | Failed to get live option chain: Couldn't parse the JSON response received from the server: b'Access denied because of exceeding access rate'
+2026-04-14 11:06:00 | ERROR    | paper_trading.paper_engine:get_live_option_chain:222 | Failed to get live option chain: Couldn't parse the JSON response received from the server: b'Access denied because of exceeding access rate'
+2026-04-14 11:09:51 | ERROR    | paper_trading.paper_engine:get_live_option_chain:222 | Failed to get live option chain: Couldn't parse the JSON response received from the server: b'Access denied because of exceeding access rate'
+2026-04-14 11:09:53 | ERROR    | paper_trading.paper_engine:get_live_option_chain:222 | Failed to get live option chain: Couldn't parse the JSON response received from the server: b'Access denied because of exceeding access rate'
+2026-04-14 11:11:03 | ERROR    | paper_trading.paper_engine:get_live_option_chain:222 | Failed to get live option chain: Couldn't parse the JSON response received from the server: b'Access denied because of exceeding access rate'
+2026-04-14 11:11:06 | ERROR    | paper_trading.paper_engine:get_live_option_chain:222 | Failed to get live option chain: Couldn't parse the JSON response received from the server: b'Access denied because of exceeding access rate'
+2026-04-14 11:34:36 | INFO     | __main__:initialize:64 | Initializing JARVIS Omega in paper mode
+2026-04-14 11:34:36 | INFO     | data.manager:_init_primary_feeds:57 | AngelOne feed initialized
+2026-04-14 11:34:36 | INFO     | data.manager:_init_primary_feeds:63 | Upstox feed temporarily disabled - using AngelOne as primary
+2026-04-14 11:34:36 | INFO     | data.manager:_init_supplementary_feeds:72 | NSE feed initialized
+2026-04-14 11:34:37 | INFO     | data.manager:_init_supplementary_feeds:81 | Global feed initialized
+2026-04-14 11:34:37 | INFO     | data.manager:_init_supplementary_feeds:90 | News sentiment initialized
+2026-04-14 11:34:37 | INFO     | scoring.regime_detector:_initialize_model:74 | Initialized random_forest regime detector
+2026-04-14 11:34:38 | INFO     | paper_trading.paper_engine:_initialize_angelone:165 | AngelOne connected for paper trading
+2026-04-14 11:34:38 | ERROR    | data.angelone_feed:login:98 | AngelOne login error: Non-base32 digit found
+2026-04-14 11:34:38 | INFO     | paper_trading.paper_engine:start_paper_trading:417 | Paper trading started at 2026-04-14 11:34:38.576776
+2026-04-14 11:34:38 | INFO     | paper_trading.paper_engine:run_paper_trading_loop:1314 | Starting paper trading main loop
+2026-04-14 11:34:40 | ERROR    | paper_trading.paper_engine:_fetch_angel_option_chain:326 | Failed to get AngelOne option chain: Couldn't parse the JSON response received from the server: b'Access denied because of exceeding access rate'
+2026-04-14 11:35:00 | INFO     | paper_trading.paper_engine:run_paper_trading_loop:1429 | Paper trading loop interrupted by user
+2026-04-14 11:35:03 | ERROR    | paper_trading.paper_engine:_fetch_angel_option_chain:326 | Failed to get AngelOne option chain: Couldn't parse the JSON response received from the server: b'Access denied because of exceeding access rate'
+2026-04-14 11:35:04 | DEBUG    | paper_trading.paper_engine:_save_state:1631 | Paper trading state saved to output/decisions/paper_trading_state.json
+2026-04-14 11:35:04 | INFO     | paper_trading.paper_engine:stop_paper_trading:439 | Paper trading stopped. Final P&L: 0.00
+2026-04-14 11:35:04 | INFO     | __main__:start:152 | JARVIS Omega started in paper mode
+2026-04-14 11:35:04 | INFO     | data.manager:_init_primary_feeds:57 | AngelOne feed initialized
+2026-04-14 11:35:04 | INFO     | data.manager:_init_primary_feeds:63 | Upstox feed temporarily disabled - using AngelOne as primary
+2026-04-14 11:35:04 | INFO     | data.manager:_init_supplementary_feeds:72 | NSE feed initialized
+2026-04-14 11:35:04 | INFO     | data.manager:_init_supplementary_feeds:81 | Global feed initialized
+2026-04-14 11:35:04 | INFO     | data.manager:_init_supplementary_feeds:90 | News sentiment initialized
+2026-04-14 11:35:06 | INFO     | paper_trading.paper_engine:_initialize_angelone:165 | AngelOne connected for paper trading
+2026-04-14 11:35:09 | WARNING  | paper_trading.paper_engine:stop_paper_trading:428 | Paper trading not running
+2026-04-14 11:35:09 | INFO     | __main__:stop:169 | JARVIS Omega stopped
+2026-04-14 13:21:30 | INFO     | data.manager:_init_primary_feeds:57 | AngelOne feed initialized
+2026-04-14 13:21:30 | INFO     | data.manager:_init_primary_feeds:63 | Upstox feed temporarily disabled - using AngelOne as primary
+2026-04-14 13:21:30 | INFO     | data.manager:_init_supplementary_feeds:72 | NSE feed initialized
+2026-04-14 13:21:31 | INFO     | data.manager:_init_supplementary_feeds:81 | Global feed initialized
+2026-04-14 13:21:31 | INFO     | data.manager:_init_supplementary_feeds:90 | News sentiment initialized
+2026-04-14 13:21:32 | INFO     | paper_trading.paper_engine:_initialize_angelone:165 | AngelOne connected for paper trading
+2026-04-14 13:22:03 | INFO     | data.manager:_init_primary_feeds:57 | AngelOne feed initialized
+2026-04-14 13:22:03 | INFO     | data.manager:_init_primary_feeds:63 | Upstox feed temporarily disabled - using AngelOne as primary
+2026-04-14 13:22:03 | INFO     | data.manager:_init_supplementary_feeds:72 | NSE feed initialized
+2026-04-14 13:22:04 | INFO     | data.manager:_init_supplementary_feeds:81 | Global feed initialized
+2026-04-14 13:22:04 | INFO     | data.manager:_init_supplementary_feeds:90 | News sentiment initialized
+2026-04-14 13:22:07 | INFO     | paper_trading.paper_engine:_initialize_angelone:165 | AngelOne connected for paper trading
+2026-04-14 13:22:18 | ERROR    | paper_trading.paper_engine:_fetch_angel_option_chain:326 | Failed to get AngelOne option chain: Couldn't parse the JSON response received from the server: b'Access denied because of exceeding access rate'
+2026-04-14 13:22:39 | INFO     | data.manager:_init_primary_feeds:57 | AngelOne feed initialized
+2026-04-14 13:22:39 | INFO     | data.manager:_init_primary_feeds:63 | Upstox feed temporarily disabled - using AngelOne as primary
+2026-04-14 13:22:39 | INFO     | data.manager:_init_supplementary_feeds:72 | NSE feed initialized
+2026-04-14 13:22:39 | INFO     | data.manager:_init_supplementary_feeds:81 | Global feed initialized
+2026-04-14 13:22:39 | INFO     | data.manager:_init_supplementary_feeds:90 | News sentiment initialized
+2026-04-14 13:22:58 | INFO     | __main__:<module>:13 | Test info message
+2026-04-14 13:22:58 | WARNING  | __main__:<module>:14 | Test warning message
+2026-04-14 13:22:58 | ERROR    | __main__:<module>:15 | Test error message
+2026-04-14 13:23:27 | INFO     | utils.time_utils:_load_holidays:229 | Holiday loading not implemented - using empty list
+2026-04-14 13:23:46 | INFO     | data.manager:_init_primary_feeds:57 | AngelOne feed initialized
+2026-04-14 13:23:46 | INFO     | data.manager:_init_primary_feeds:63 | Upstox feed temporarily disabled - using AngelOne as primary
+2026-04-14 13:23:46 | INFO     | data.manager:_init_supplementary_feeds:72 | NSE feed initialized
+2026-04-14 13:23:46 | INFO     | data.manager:_init_supplementary_feeds:81 | Global feed initialized
+2026-04-14 13:23:46 | INFO     | data.manager:_init_supplementary_feeds:90 | News sentiment initialized
+2026-04-14 13:23:48 | INFO     | paper_trading.paper_engine:_initialize_angelone:165 | AngelOne connected for paper trading

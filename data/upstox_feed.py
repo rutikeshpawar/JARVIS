@@ -12,11 +12,20 @@ from typing import Dict, Any, Optional, List
 import pandas as pd
 
 try:
-    import upstox_api
-    from upstox_api import Upstox, SessionExpiryError
+    import upstox_client
+    from upstox_client import Upstox, SessionExpiryError
 except ImportError:
-    Upstox = None
-    SessionExpiryError = None
+    try:
+        # Try alternative import
+        import upstox_api
+        from upstox_api import Upstox, SessionExpiryError
+    except ImportError:
+        try:
+            # Try another alternative
+            from upstox_python_sdk import Upstox, SessionExpiryError
+        except ImportError:
+            Upstox = None
+            SessionExpiryError = None
 
 from utils.logger import get_logger
 from utils.config_loader import config

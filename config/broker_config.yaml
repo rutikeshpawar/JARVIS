@@ -7,7 +7,7 @@ angelone:
   client_id: ${ANGEL_CLIENT_ID}
   password: ${ANGEL_PASSWORD}
   totp_secret: ${ANGEL_TOTP_SECRET}
-  rate_limit_per_second: 3
+  rate_limit_per_second: 1
   timeout_seconds: 30
   max_retries: 3
 

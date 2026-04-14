@@ -53,7 +53,12 @@ class BaseSignalGenerator(ABC):
     
     def _load_strategy_params(self) -> Dict[str, Any]:
         """Load parameters for this signal from config."""
-        strategies_config = self.config.get('strategies', {})
+        raw = self.config.get('strategies', {})
+        # Handle both nested and flat structure
+        if 'strategies' in raw:
+            strategies_config = raw['strategies']
+        else:
+            strategies_config = raw
         
         # Find which strategy uses this signal
         for strategy_name, strategy_config in strategies_config.items():
@@ -65,7 +70,10 @@ class BaseSignalGenerator(ABC):
     @abstractmethod
     def _is_used_by_strategy(self, strategy_name: str, strategy_config: Dict[str, Any]) -> bool:
         """Check if this signal is used by the given strategy."""
-        pass
+        required_signals = strategy_config.get('signals_required', [])
+        signal_class_name = self.__class__.__name__.lower()
+        return any(sig.replace('_', '') in signal_class_name 
+                   for sig in required_signals)
     
     @abstractmethod
     def generate(self, candle_data: Dict[str, Any], option_chain: Dict[str, Any]) -> Optional[Signal]:
@@ -117,11 +125,29 @@ class BaseSignalGenerator(ABC):
         Returns:
             Metadata dictionary
         """
+        # VIX
+        vix_val = (
+            candle_data.get('vix') or
+            candle_data.get('india_vix') or
+            (self.data_manager.get_india_vix() 
+             if self.data_manager else None) or
+            15.0  # safe default
+        )
+        
+        # PCR
+        pcr_val = (
+            candle_data.get('pcr') or
+            option_chain.get('pcr') if option_chain else None or
+            (self.data_manager.get_pcr()
+             if self.data_manager else None) or
+            1.0  # neutral default
+        )
+        
         metadata = {
             'timestamp': datetime.now(),
             'spot': option_chain.get('spot', 0),
-            'vix': self.data_manager.get_india_vix(),
-            'pcr': self.data_manager.get_pcr(),
+            'vix': vix_val,
+            'pcr': pcr_val,
             'volume': candle_data.get('volume', 0),
             'price_change': candle_data.get('price_change', 0),
         }
@@ -205,20 +231,39 @@ class BaseSignalGenerator(ABC):
         pass
     
     def _validate_session(self, timestamp: datetime, strategy_name: str) -> bool:
-        """Block signals outside market hours. No exceptions."""
-        if not market_time.is_trading_allowed(timestamp):
-            return False
+        # Hardcoded windows - source of truth
+        # These match config/strategies.yaml time_window values
         windows = {
-            'orb_breakout':    ('09:20', '10:30'),
-            'vwap_bounce':     ('10:30', '14:30'),
-            'supertrend_flip': ('09:30', '14:30'),
+            'orb_breakout':    ('09:30', '10:30'),
+            'vwap_bounce':     ('10:30', '13:30'),
+            'supertrend_flip': ('09:45', '14:00'),
             'oi_direction':    ('09:20', '14:30'),
             'pcr_support':     ('09:20', '14:30'),
         }
+        from datetime import time
+        IST_OFFSET = 5.5 * 3600
+        if hasattr(timestamp, 'hour'):
+            t = timestamp
+        else:
+            return True
+        
+        # Market hours check
+        market_open = time(9, 15)
+        market_close = time(15, 30)
+        current = time(t.hour, t.minute)
+        if not (market_open <= current <= market_close):
+            return False
+        
+        # Strategy window check
         window = windows.get(strategy_name)
-        if window:
-            return market_time.is_strategy_window_active(strategy_name, timestamp)
-        return True
+        if not window:
+            return True  # Unknown strategy = allow
+        
+        start = time(int(window[0].split(':')[0]), 
+                     int(window[0].split(':')[1]))
+        end = time(int(window[1].split(':')[0]), 
+                   int(window[1].split(':')[1]))
+        return start <= current <= end
 
 
 class SignalManager:

@@ -1,0 +1,20 @@
+{
+  "trades": 162,
+  "pnl": 15060.09,
+  "win_rate": 56.79,
+  "profit_factor": 1.17,
+  "strategies": {
+    "ORB_OI": {
+      "trades": 59,
+      "pnl": 4836.35
+    },
+    "VWAP_PCR": {
+      "trades": 102,
+      "pnl": 11894.99
+    },
+    "Supertrend_OI": {
+      "trades": 1,
+      "pnl": -1671.27
+    }
+  }
+}

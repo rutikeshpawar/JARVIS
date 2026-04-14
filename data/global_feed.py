@@ -25,11 +25,11 @@ logger = get_logger(__name__)
 class GlobalFeed:
     """Global market data feed for correlation analysis."""
     
-    def __init__(self) -> None:
+    def __init__(self, config: Dict[str, Any] = None) -> None:
         if yf is None:
             raise ImportError("yfinance not installed. Run: pip install yfinance")
         
-        self.config = config.data_config
+        self.config = config or {}
         self.cache = {}
         self.cache_timeout = 900  # 15 minutes
         
